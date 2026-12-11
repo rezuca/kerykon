@@ -6,11 +6,15 @@
 
 **Rezuca · Personal AI Agent**
 
-[[https://img.shields.io/badge/License-MIT-blue.svg]](LICENSE)
-[[https://img.shields.io/badge/Python-3.10%2B-3776AB.svg]](https://www.python.org/)
-[[https://img.shields.io/badge/Platform-Termux%20%7C%20Linux%20%7C%20macOS%20%7C%20Windows-6366F1.svg]](#installation)
-[[https://img.shields.io/badge/MCP-Claude%20Code%20%26%20Codex-8242F5.svg]](#claude-code--openai-codex-mcp)
-[[https://img.shields.io/badge/Built%20by-Rezuca-2E24FF.svg]](https://github.com/rezuca)
+<p>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB.svg" alt="Python 3.10+" /></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/Platform-Termux%20%7C%20Linux%20%7C%20macOS%20%7C%20Windows-6366F1.svg" alt="Platforms" /></a>
+  <a href="#claude-code--openai-codex-mcp"><img src="https://img.shields.io/badge/MCP-Claude%20Code%20%26%20Codex-8242F5.svg" alt="MCP Ready" /></a>
+  <a href="https://github.com/rezuca"><img src="https://img.shields.io/badge/Built%20by-Rezuca-2E24FF.svg" alt="Built by Rezuca" /></a>
+  <a href="https://instagram.com/rezucai"><img src="https://img.shields.io/badge/Instagram-%40rezucai-E4405F.svg" alt="Instagram @rezucai" /></a>
+  <a href="https://youtube.com/@kerykon"><img src="https://img.shields.io/badge/YouTube-%40kerykon-FF0000.svg" alt="YouTube @kerykon" /></a>
+</p>
 
 </div>
 
@@ -134,6 +138,13 @@ codex mcp add kerykon -- kerykon mcp
 - **Draft-first messaging:** Outgoing WhatsApp/Telegram replies queue in `/drafts` and never send until you explicitly run `/approve <id>`.
 - **Loop guard:** Blocks repeated identical tool calls in the same turn to prevent runaway API loops.
 - **Shell safety:** Blocks destructive root-level shell commands automatically.
+
+## Community & Support
+
+- **Instagram:** [@rezucai](https://instagram.com/rezucai)
+- **YouTube:** [@kerykon](https://youtube.com/@kerykon)
+- **Support:** [support.zenx@gmail.com](mailto:support.zenx@gmail.com)
+- **GitHub:** [rezuca/kerykon](https://github.com/rezuca/kerykon)
 
 ## License
 
