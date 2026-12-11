@@ -1,0 +1,35 @@
+import asyncio, os, sys
+from pathlib import Path
+from kerykon.setup_wizard import ENV_FILE, HOME, run_setup
+
+def load_env():
+    if ENV_FILE.exists():
+        for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"'))
+
+def doctor():
+    print(f"Kerykon Doctor (Python {sys.version.split()[0]})")
+    print(f"- Config: {'OK' if ENV_FILE.exists() else 'Missing (run kerykon setup)'}")
+    print(f"- Cloud Key: {'Set' if os.getenv('CLOUD_API_KEY') else 'Missing'}")
+    print(f"- Model: {os.getenv('CLOUD_MODEL', 'default')}")
+    print(f"- Telegram Account: {'Configured' if os.getenv('TG_API_ID') else 'Demo'}")
+    print(f"- WhatsApp Bridge: {os.getenv('SOCIAL_WEBHOOK_URL', 'Demo')}")
+    print(f"- Control Bot: {'Configured' if os.getenv('BOT_TOKEN') else 'Not set'}")
+    skills = list((HOME / "skills").glob("*.md")) if (HOME / "skills").exists() else []
+    print(f"- Skills loaded: {len(skills)}")
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "setup": run_setup(); return
+    load_env()
+    if cmd == "doctor": doctor(); return
+    if cmd == "mcp":
+        from kerykon.mcp_server import run_mcp
+        run_mcp(); return
+    if cmd == "bot":
+        from kerykon.bot import run_bot
+        asyncio.run(run_bot()); return
+    from kerykon.core import main as agent_main
+    asyncio.run(agent_main())

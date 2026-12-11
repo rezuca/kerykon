@@ -1,0 +1,153 @@
+import asyncio, json, os, time, uuid
+from pathlib import Path
+import httpx
+from kerykon.skills import seed_workspace
+from kerykon.social import SocialHub
+from kerykon.subagent import auto_compact, run_subagent
+from kerykon.tools import TOOLS, pick_tools, run_tool
+from kerykon.tui import B, D, R, Spinner, grad_text, pick_skills, render_banner, render_status
+from kerykon.vault import (
+    PERSONALITIES, archive, cost_report, forget, get_soul,
+    init_vault, log_tokens, recall, remember, vault_stats,
+)
+
+HOME = Path.home() / ".kerykon"
+SKILLS = HOME / "skills"
+CLOUD_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
+CLOUD_MODEL = os.getenv("LLM_MODEL", "openai/gpt-oss-120b")
+FALLBACK_MODEL = os.getenv("FALLBACK_MODEL", "openai/gpt-oss-20b")
+DB = init_vault(HOME)
+seed_workspace(HOME)
+HUB = SocialHub()
+
+async def _llm(client, msgs, tools, model):
+    key = (os.getenv("GROQ_API_KEY") or os.getenv("CLOUD_API_KEY") or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
+    if not key: raise RuntimeError("API key missing in ~/.kerykon/.env — run: kerykon setup")
+    body = {"model": model, "messages": msgs, "temperature": 0.3}
+    if tools: body["tools"] = tools
+    r = await client.post(CLOUD_URL, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=45)
+    if r.status_code == 429 and model != FALLBACK_MODEL:
+        body["model"] = FALLBACK_MODEL
+        r = await client.post(CLOUD_URL, headers={"Authorization": f"Bearer {key}"}, json=body, timeout=45)
+    r.raise_for_status()
+    return r.json(), body["model"]
+
+async def ask(prompt: str, mode: str = "default", client=None):
+    own = client is None
+    if own: client = httpx.AsyncClient()
+    t0, tin, tout, seen = time.time(), 0, 0, set()
+    try:
+        skills = ", ".join(pick_skills(SKILLS, prompt, top=8))
+        mem_hits = recall(DB, prompt, limit=5)
+        sys_msg = f"{get_soul(HOME, mode)}\nMatched skills (call read_skill if needed): {skills}\nVault hits:\n{mem_hits}"
+        hist = [{"role": r, "content": c} for r, c in DB.execute("SELECT role,content FROM history ORDER BY id DESC LIMIT 10").fetchall()][::-1]
+        msgs = [{"role": "system", "content": sys_msg}] + hist + [{"role": "user", "content": prompt}]
+        tools = pick_tools(prompt)
+        for _ in range(6):
+            data, used_model = await _llm(client, msgs, tools, CLOUD_MODEL)
+            u = data.get("usage", {}); tin += u.get("prompt_tokens", 0); tout += u.get("completion_tokens", 0)
+            log_tokens(DB, used_model, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+            msg = data["choices"][0]["message"]; tcalls = msg.get("tool_calls") or []
+            if not tcalls:
+                ans = (msg.get("content") or "").strip()
+                DB.execute("INSERT INTO history(role,content,ts) VALUES('user',?,?),('assistant',?,?)", (prompt, time.time(), ans, time.time()))
+                DB.commit(); archive(DB, "chat", f"U: {prompt}\nA: {ans}", mode)
+                try: await auto_compact(DB, client)
+                except Exception: pass
+                return ans, tin, tout, time.time() - t0
+            msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": tcalls})
+            for tc in tcalls:
+                fn = tc["function"]["name"]; raw = tc["function"].get("arguments", "{}")
+                sig = f"{fn}:{raw}"
+                if sig in seen: res = "Loop guard: already ran this exact tool call."
+                else:
+                    seen.add(sig); print(f"{D}  ↳ {fn}({raw[:50]}){R}")
+                    res = await run_tool(fn, json.loads(raw), DB, HOME, HUB, client)
+                msgs.append({"role": "tool", "tool_call_id": tc["id"], "content": str(res)[:3000]})
+        return "Reached tool step limit.", tin, tout, time.time() - t0
+    finally:
+        if own: await client.aclose()
+
+async def _scheduler(client):
+    while True:
+        await asyncio.sleep(30)
+        now = time.time()
+        for rid, name, every_min, pr, last_run in DB.execute("SELECT id,name,every_min,prompt,last_run FROM routines").fetchall():
+            if now - (last_run or 0) >= every_min * 60:
+                DB.execute("UPDATE routines SET last_run=? WHERE id=?", (now, rid)); DB.commit()
+                try: await run_subagent(f"Routine [{name}]: {pr}", client, DB, HOME)
+                except Exception: pass
+
+async def run_cli():
+    mode, sid = "default", uuid.uuid4().hex[:7]
+    render_banner(CLOUD_MODEL, HOME, len(list(SKILLS.glob("*.md"))), len(TOOLS), vault_stats(DB, HOME)["total"], mode, sid)
+    async with httpx.AsyncClient() as client:
+        bg = asyncio.create_task(_scheduler(client))
+        try:
+            while True:
+                try: q = await asyncio.to_thread(input, f"{B}{grad_text('kerykon>')}{R} ")
+                except (EOFError, KeyboardInterrupt): print(); break
+                q = q.strip()
+                if not q: continue
+                if q.lower() in ("quit", "exit", "/exit", "/quit"): break
+                if q == "/help":
+                    print(f"{D}/brief /triage /delegate <task> /remember <k=v> /forget <q> /recall <q>\n/vault /entities /routines /compact /skills [f] /read <s> /drafts /approve <id> /reject <id> /cost /personality <m> /clear{R}\n"); continue
+                if q == "/vault":
+                    s = vault_stats(DB, HOME)
+                    print(f"Facts: {s['facts']} | Entities: {s['entities']} | Archive: {s['archive']} | DB: {s['kb']} KB\n"); continue
+                if q == "/compact":
+                    ok = await auto_compact(DB, client, threshold=4)
+                    print(("Compacted old turns into Vault." if ok else "History already compact.") + "\n"); continue
+                if q.startswith("/delegate "):
+                    async with Spinner("subagent"): res = await run_subagent(q[10:], client, DB, HOME)
+                    print(f"\n{res}\n"); continue
+                if q == "/routines":
+                    rows = DB.execute("SELECT id,name,every_min,prompt FROM routines").fetchall()
+                    print("\n".join(f"#{i} {n} ({m}m): {p}" for i, n, m, p in rows) or "No routines."); print(); continue
+                if q.startswith("/remember "):
+                    raw = q[10:].strip(); k, v = (raw.split("=", 1) if "=" in raw else (raw[:28], raw))
+                    remember(DB, HOME, k, v, "user", 4); print("Saved to MEMORY.md + Vault.\n"); continue
+                if q.startswith("/forget "): print(f"Removed {forget(DB, HOME, q[8:])} fact(s).\n"); continue
+                if q == "/entities":
+                    rows = DB.execute("SELECT name,kind,details FROM entities ORDER BY updated DESC LIMIT 20").fetchall()
+                    print("\n".join(f"- {n} ({k}): {d}" for n, k, d in rows) or "No entities."); print(); continue
+                if q.startswith("/recall "): print(recall(DB, q[8:]) + "\n"); continue
+                if q.startswith("/skills"):
+                    flt = q[7:].strip().lower()
+                    names = sorted(p.stem for p in SKILLS.glob("*.md") if flt in p.stem.lower())
+                    print(f"Skills ({len(names)}): " + ", ".join(names) + "\n"); continue
+                if q.startswith("/read "):
+                    p = SKILLS / f"{q[6:].strip()}.md"
+                    print((p.read_text(encoding="utf-8") if p.exists() else "Not found.") + "\n"); continue
+                if q == "/drafts":
+                    rows = DB.execute("SELECT id,platform,recipient,body FROM drafts WHERE status='pending'").fetchall()
+                    print("\n".join(f"#{i} [{p}->{r}] {b}" for i, p, r, b in rows) or "No pending drafts."); print(); continue
+                if q.startswith("/approve "):
+                    did = int(q.split()[1])
+                    row = DB.execute("SELECT platform,recipient,body FROM drafts WHERE id=?", (did,)).fetchone()
+                    if not row: print("Draft not found.\n"); continue
+                    plat, rec, body = row
+                    res = await HUB.send_reply(plat, rec, body) if hasattr(HUB, "send_reply") else "Approved (connect Telegram/WhatsApp bridge to auto-send)."
+                    DB.execute("UPDATE drafts SET status='sent' WHERE id=?", (did,)); DB.commit()
+                    print(f"Draft #{did} -> {res}\n"); continue
+                if q.startswith("/reject "):
+                    did = int(q.split()[1]); DB.execute("UPDATE drafts SET status='rejected' WHERE id=?", (did,)); DB.commit()
+                    print(f"Rejected draft #{did}.\n"); continue
+                if q == "/cost": print(cost_report(DB) + "\n"); continue
+                if q.startswith("/personality "):
+                    m = q.split()[1].strip()
+                    if m in PERSONALITIES: mode = m; print(f"Mode -> {mode}\n")
+                    else: print("Modes:", ", ".join(PERSONALITIES), "\n")
+                    continue
+                if q == "/clear": DB.execute("DELETE FROM history"); DB.commit(); print("History cleared (Vault kept).\n"); continue
+                if q == "/brief": q = "Check unread messages across platforms and give me a crisp priority brief."
+                elif q == "/triage": q = "Fetch unread messages, rank urgent ones, and queue polite reply drafts for approval."
+                async with Spinner("thinking"):
+                    ans, tin, tout, dt = await ask(q, mode, client)
+                print(f"\n{ans}\n")
+                render_status(tin, tout, dt, mode, vault_stats(DB, HOME)["total"])
+        finally:
+            bg.cancel()
+
+async def main():
+    await run_cli()

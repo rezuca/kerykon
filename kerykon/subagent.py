@@ -1,0 +1,53 @@
+import os, time
+from pathlib import Path
+import httpx
+from kerykon.vault import archive, log_tokens, recall
+
+CLOUD_URL = os.getenv("LLM_BASE_URL", "https://api.groq.com/openai/v1/chat/completions")
+WORKER_MODEL = os.getenv("FALLBACK_MODEL", "openai/gpt-oss-20b")
+
+async def _call_worker(client: httpx.AsyncClient, msgs: list, max_tokens: int = 700):
+    key = (os.getenv("GROQ_API_KEY") or os.getenv("CLOUD_API_KEY") or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
+    if not key: raise RuntimeError("API key missing in ~/.kerykon/.env — run: kerykon setup")
+    r = await client.post(
+        CLOUD_URL,
+        headers={"Authorization": f"Bearer {key}"},
+        json={"model": WORKER_MODEL, "messages": msgs, "temperature": 0.2, "max_tokens": max_tokens},
+        timeout=35,
+    )
+    r.raise_for_status()
+    return r.json()
+
+async def run_subagent(task: str, client: httpx.AsyncClient, db, home: Path) -> str:
+    ctx = recall(db, task, limit=4)
+    msgs = [
+        {"role": "system", "content": f"You are a fast Kerykon subagent worker. Be concise, accurate, and return only actionable findings.\nVault context:\n{ctx}"},
+        {"role": "user", "content": task},
+    ]
+    data = await _call_worker(client, msgs, max_tokens=800)
+    u = data.get("usage", {})
+    log_tokens(db, WORKER_MODEL, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+    out = (data["choices"][0]["message"].get("content") or "").strip()
+    archive(db, "subagent", f"Task: {task}\nResult: {out}", WORKER_MODEL)
+    return out or "(empty subagent result)"
+
+async def auto_compact(db, client: httpx.AsyncClient, threshold: int = 14) -> bool:
+    rows = db.execute("SELECT id, role, content FROM history ORDER BY id ASC").fetchall()
+    if len(rows) <= threshold:
+        return False
+    cut = rows[:-6]
+    transcript = "\n".join(f"{r}: {c[:350]}" for _, r, c in cut)
+    archive(db, "compacted_history", transcript, f"{len(cut)} msgs")
+    msgs = [
+        {"role": "system", "content": "Compress this conversation into 5 tight bullet points preserving all facts, decisions, IDs, and next steps."},
+        {"role": "user", "content": transcript[:5000]},
+    ]
+    data = await _call_worker(client, msgs, max_tokens=300)
+    u = data.get("usage", {})
+    log_tokens(db, WORKER_MODEL, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+    summary = (data["choices"][0]["message"].get("content") or "").strip()
+    max_id = cut[-1][0]
+    db.execute("DELETE FROM history WHERE id <= ?", (max_id,))
+    db.execute("INSERT INTO history(role, content, ts) VALUES('system', ?, ?)", (f"[Compacted Memory]\n{summary}", time.time()))
+    db.commit()
+    return True
