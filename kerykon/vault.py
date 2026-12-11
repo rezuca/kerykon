@@ -38,6 +38,10 @@ def init_vault(home: Path) -> sqlite3.Connection:
         CREATE TABLE IF NOT EXISTS drafts(
             id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, recipient TEXT, body TEXT, status TEXT DEFAULT 'pending', ts REAL);
     """)
+    cols = {r[1] for r in db.execute("PRAGMA table_info(token_stats)")}
+    if cols and "tin" not in cols:
+        db.execute("DROP TABLE token_stats")
+        db.execute("CREATE TABLE token_stats(id INTEGER PRIMARY KEY AUTOINCREMENT, model TEXT, tin INT, tout INT, ts REAL)")
     db.commit()
     return db
 
