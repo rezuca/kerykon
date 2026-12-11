@@ -1,5 +1,7 @@
 # Kerykon
 
+[assets/demo.png]
+
 **Rezuca · Personal AI Agent** — a fast, mobile-first autonomous CLI agent built for **Android (Termux), Windows, macOS, Linux, Claude Code, and OpenAI Codex** with only **one required dependency (`httpx`)**.
 
 ## Features
