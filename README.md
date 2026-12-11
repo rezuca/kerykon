@@ -18,9 +18,19 @@
 
 </div>
 
-**Kerykon** is a fast, mobile-first autonomous AI agent built to run natively on **Android (Termux), Linux, macOS, Windows, and any \$5 VPS** with only **one required dependency (`httpx`)**.
+**Kerykon** is an ultra-lightweight, mobile-first autonomous AI agent built by [Rezuca](https://github.com/rezuca) to bring Hermes-class memory, skills, subagents, and automation to **Android (Termux), Linux, macOS, Windows, and any \$5 VPS** — powered by just **one required dependency (`httpx`)**.
 
-Use any OpenAI-compatible provider — **Groq** (default), OpenRouter, local `llama.cpp` (`127.0.0.1:8080`), or your own endpoint — with automatic `429` rate-limit fallback and zero framework bloat.
+Unlike heavy desktop frameworks that choke on mobile or burn through API credits, Kerykon starts instantaneously, remembers your projects and conversations across sessions in a deduplicated **SQLite WAL + FTS5** vault, and keeps token bills low over long runs through dynamic tool pruning, lazy skill loading, and automatic history compaction.
+
+Use any OpenAI-compatible backend — **Groq** (default), OpenRouter, local `llama.cpp` (`127.0.0.1:8080`), or custom endpoints — with automatic `429` rate-limit fallback and zero vendor lock-in.
+
+### Main Features
+- **Zero-Bloat Speed:** Pure Python + `httpx` with no C++ build steps; launches in milliseconds on Termux and low-RAM VPS instances.
+- **Persistent Multi-Tier Memory:** Combines `SOUL.md`, `USER.md`, and `MEMORY.md` with an unlimited SQLite `FTS5` BM25 search archive for facts, entities, web fetches, and chat history.
+- **102+ Cached Built-In Skills:** In-memory skill matcher injects only the top 8 relevant skills per turn — plus `save_skill` so Kerykon learns new workflows as you work.
+- **5-Layer Token & Cost Optimization:** Dynamic tool pruning, lazy skill injection, cheap `gpt-oss-20b` worker subagents (`/delegate`), automatic compaction (`/compact`), and 0-token local slash commands.
+- **24/7 Automation & Messaging:** Built-in background routine scheduler (`/routines`), Telegram control bot (`kerykon bot`), WhatsApp webhook bridge, and human-in-the-loop `/drafts` + `/approve` safety gates.
+- **MCP Native:** Plug Kerykon's memory vault and tools straight into **Claude Code** and **OpenAI Codex CLI** via `kerykon mcp`.
 
 ---
 
