@@ -1,20 +1,42 @@
+<div align="center">
+
 # Kerykon
 
 <img src="assets/demo.png" width="420" alt="Kerykon CLI" />
 
-**Rezuca · Personal AI Agent** — a fast, mobile-first autonomous CLI agent built for **Android (Termux), Windows, macOS, Linux, Claude Code, and OpenAI Codex** with only **one required dependency (`httpx`)**.
+**Rezuca · Personal AI Agent**
 
-## Features
-- **Instant & lightweight:** Pure Python + `httpx` — zero heavy frameworks or C++ builds.
-- **100+ built-in skills:** Cached lazy matcher injects only the top 8 relevant skills per turn.
-- **Multi-tier memory vault:** `SOUL.md`, `USER.md`, `MEMORY.md`, plus a deduplicated SQLite `WAL` + `FTS5` archive with structured facts and entities (`~/.kerykon/kerykon.db`).
-- **Token & cost efficiency:** Dynamic tool pruning, automatic `429` fallback (`gpt-oss-120b` → `gpt-oss-20b`), cheap worker subagents (`/delegate`), and automatic history compaction (`/compact`).
-- **Human-in-the-loop safety:** Outgoing messages queue to `/drafts` until you explicitly `/approve <id>`.
-- **Automation & integrations:** Background routine scheduler (`/routines`), Telegram control bot (`kerykon bot`), and stdio MCP server (`kerykon mcp`).
+[[https://img.shields.io/badge/License-MIT-blue.svg]](LICENSE)
+[[https://img.shields.io/badge/Python-3.10%2B-3776AB.svg]](https://www.python.org/)
+[[https://img.shields.io/badge/Platform-Termux%20%7C%20Linux%20%7C%20macOS%20%7C%20Windows-6366F1.svg]](#installation)
+[[https://img.shields.io/badge/MCP-Claude%20Code%20%26%20Codex-8242F5.svg]](#claude-code--openai-codex-mcp)
+[[https://img.shields.io/badge/Built%20by-Rezuca-2E24FF.svg]](https://github.com/rezuca)
+
+</div>
+
+**Kerykon** is a fast, mobile-first autonomous AI agent built to run natively on **Android (Termux), Linux, macOS, Windows, and any \$5 VPS** with only **one required dependency (`httpx`)**.
+
+Use any OpenAI-compatible provider — **Groq** (default), OpenRouter, local `llama.cpp` (`127.0.0.1:8080`), or your own endpoint — with automatic `429` rate-limit fallback and zero framework bloat.
+
+---
+
+## Why Kerykon?
+
+| Capability | How Kerykon Works |
+|---|---|
+| **A real terminal interface** | 24-bit RGB gradient TUI with custom 3D beveled header, Braille spinner, live token meter, and zero-wrap mobile layout. |
+| **Lives where you do** | Run interactively in Termux/SSH, control 24/7 via **Telegram Bot** (`kerykon bot`), or bridge **WhatsApp** via webhook. |
+| **A closed memory loop** | Multi-tier vault (`SOUL.md`, `USER.md`, `MEMORY.md`) + deduplicated **SQLite WAL + FTS5** BM25 search for facts, entities, and full chat archives. |
+| **100+ cached skills** | 102+ built-in Markdown skills with an in-memory index that injects only the top 8 matched skills per turn. |
+| **Delegates & parallelizes** | Spawn fast worker subagents (`/delegate`) on cheaper models (`gpt-oss-20b`) and run unattended background routines (`/routines`). |
+| **Token-smart by design** | Dynamic tool pruning (sends only 3–6 needed tools/turn), auto-compaction of old turns, and zero-token local slash commands. |
+| **Runs anywhere** | Zero C++ builds. Starts instantly on an Android phone in Termux or runs 24/7 on a 512 MB Linux VPS. |
+
+---
 
 ## Installation
 
-### 1. Android (Termux)
+### Android (Termux)
 Install Termux from F-Droid, then run:
 ~~~bash
 pkg update && pkg upgrade -y
@@ -24,64 +46,95 @@ cd kerykon
 ./install.sh
 ~~~
 
-### 2. Windows (PowerShell)
-Requires Python 3.10+ and Git installed on PATH:
-~~~powershell
-git clone https://github.com/rezuca/kerykon.git
-cd kerykon
-.\install.ps1
-~~~
-
-### 3. macOS & Linux
+### Linux & macOS
 ~~~bash
 git clone https://github.com/rezuca/kerykon.git
 cd kerykon
 ./install.sh
 ~~~
 
-## First-Time Setup
-1. Grab a free API key from **Groq Console** (`https://console.groq.com`) or any OpenAI-compatible provider.
-2. Run the interactive setup wizard (writes securely to `~/.kerykon/.env`):
-~~~bash
-kerykon setup
-~~~
-3. Verify your environment and launch Kerykon:
-~~~bash
-kerykon doctor
-kerykon
+### Windows (PowerShell)
+Requires Python 3.10+ and Git on `PATH`:
+~~~powershell
+git clone https://github.com/rezuca/kerykon.git
+cd kerykon
+.\install.ps1
 ~~~
 
-## Telegram Control Bot
-1. Message `@BotFather` on Telegram and run `/newbot` to get your `BOT_TOKEN`.
-2. Add `BOT_TOKEN` and your `ADMIN_CHAT_ID` during `kerykon setup` (or in `~/.kerykon/.env`).
-3. Start the bot:
+### 24/7 VPS Hosting (Ubuntu / Debian)
+Runs comfortably on any \$4–\$5/month (512 MB RAM) VPS:
 ~~~bash
-kerykon bot
+git clone https://github.com/rezuca/kerykon.git && cd kerykon && ./install.sh
+kerykon setup
+# Keep the Telegram bot & background routines running 24/7:
+nohup kerykon bot > ~/.kerykon/bot.log 2>&1 &
 ~~~
+
+---
+
+## Getting Started
+
+~~~bash
+kerykon setup    # Interactive wizard: API key, model, Telegram & bridge config
+kerykon          # Launch the interactive CLI
+kerykon bot      # Start the 24/7 Telegram control bot
+kerykon mcp      # Start the stdio MCP server
+kerykon doctor   # Verify Python, httpx, DB, skills, and env health
+~~~
+
+Update anytime with:
+~~~bash
+cd ~/kerykon && git pull && pip install -e .
+~~~
+
+---
+
+## CLI & Command Quick Reference
+
+| Action | Command |
+|---|---|
+| **Inbox priority brief** | `/brief` |
+| **Rank urgent messages & draft replies** | `/triage` |
+| **Run fast worker subagent** | `/delegate <task>` |
+| **Save durable fact** | `/remember <key=value>` |
+| **Search memory & FTS5 archive** | `/recall <query>` |
+| **Remove a saved fact** | `/forget <query>` |
+| **View vault & DB stats** | `/vault` · `/entities` |
+| **Browse / read skills** | `/skills [filter]` · `/read <skill>` |
+| **Review & send queued drafts** | `/drafts` · `/approve <id>` · `/reject <id>` |
+| **Background schedules** | `/routines` |
+| **Compress old chat history** | `/compact` |
+| **Token & API cost breakdown** | `/cost` |
+| **Switch agent persona** | `/personality <default\|concise\|coder\|marketer\|coach>` |
+| **Clear active chat (keeps Vault)** | `/clear` · `quit` |
+
+---
 
 ## Claude Code & OpenAI Codex (MCP)
+
 Expose Kerykon's memory vault, skills, and tools directly inside Claude Code or Codex:
 ~~~bash
 claude mcp add kerykon -- kerykon mcp
 codex mcp add kerykon -- kerykon mcp
 ~~~
 
-## Slash Commands
-- `/brief` · `/triage` — Priority summary of unread messages and queued reply drafts
-- `/delegate <task>` — Offload research or summaries to a fast worker subagent
-- `/remember <key=value>` · `/recall <query>` · `/forget <query>` — Manage long-term memory
-- `/vault` · `/entities` — View SQLite FTS5 vault stats and saved profiles
-- `/skills [filter]` · `/read <skill>` — Browse or inspect your 100+ markdown skills
-- `/drafts` · `/approve <id>` · `/reject <id>` — Review and dispatch outgoing replies
-- `/routines` · `/compact` · `/cost` · `/personality <mode>` · `/clear` · `/help` · `quit`
+---
 
-## Data Layout (`~/.kerykon/`)
-- `.env` — API keys and channel config (never committed to Git)
-- `SOUL.md`, `USER.md`, `MEMORY.md` — Editable persona, profile, and top facts
-- `kerykon.db` — SQLite WAL + FTS5 unlimited archive, history, drafts, routines, and token logs
-- `skills/*.md` — Auto-seeded and custom reusable skills
+## Architecture & Data Layout (`~/.kerykon/`)
 
-## Updating
-~~~bash
-cd kerykon && git pull && pip install -e .
-~~~
+- `.env` — API keys and channel tokens (see `.env.example`; never committed to Git).
+- `SOUL.md` — Core agent behavior and safety rules.
+- `USER.md` — Owner profile and preferences.
+- `MEMORY.md` — Auto-synced top-priority facts.
+- `kerykon.db` — SQLite (`WAL` + `FTS5`) storing facts, entities, SHA-256 deduplicated archives, chat history, drafts, routines, and token logs.
+- `skills/*.md` — 102+ auto-seeded skills plus your own custom skills.
+
+## Security & Human-in-the-Loop
+
+- **Draft-first messaging:** Outgoing WhatsApp/Telegram replies queue in `/drafts` and never send until you explicitly run `/approve <id>`.
+- **Loop guard:** Blocks repeated identical tool calls in the same turn to prevent runaway API loops.
+- **Shell safety:** Blocks destructive root-level shell commands automatically.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Built by **Rishad Alam ([rezuca](https://github.com/rezuca))**.
