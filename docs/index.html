@@ -10,63 +10,70 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
 <style>
-:root{--paper:#f4efe6;--ink:#16161a;--blue:#1d4ed8;--pink:#f43f5e;--line:#16161a}
+:root{--ink:#f6f5ff;--mut:#c4c1e8;--blue:#2e24ff;--vio:#8242f5;--pink:#e078ff;--line:rgba(255,255,255,.22);--card:rgba(7,8,18,.68);--g:linear-gradient(135deg,#2e24ff,#8242f5 52%,#e078ff)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{display:none}
-html{scroll-behavior:smooth;background:var(--paper)}
+html{scroll-behavior:smooth;background:#070812}
 body{margin:0;color:var(--ink);font:15.5px/1.55 'DM Sans',sans-serif;overflow-x:hidden}
-.grain{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.075;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.bg-fixed{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(95% 65% at 8% 8%,#2e24ff90,transparent 62%),
+  radial-gradient(85% 60% at 92% 28%,#8242f580,transparent 60%),
+  radial-gradient(90% 60% at 30% 96%,#e078ff68,transparent 62%),#070812}
+.grain{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.085;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 .wrap{position:relative;z-index:1;max-width:980px;margin:auto;padding:0 18px}
-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:2px solid var(--ink);font:700 .78rem 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
-.brand{display:flex;align-items:center;gap:8px;color:var(--ink)}
-.reg{display:inline-grid;grid-template-columns:8px 8px;gap:2px}.reg i{display:block;width:8px;height:8px;mix-blend-mode:multiply}.reg i:first-child{background:var(--blue)}.reg i:last-child{background:var(--pink)}
-.links{display:flex;gap:18px}.links a{color:var(--ink);text-decoration:none}.links a:hover{color:var(--pink)}
-.hero{position:relative;display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;padding:42px 0 38px;border-bottom:2px solid var(--ink)}
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:2px solid var(--line);font:700 .78rem 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
+.brand{display:flex;align-items:center;gap:10px;color:#fff}
+.links{display:flex;gap:18px}.links a{color:var(--mut);text-decoration:none}.links a:hover{color:var(--pink)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;padding:42px 0 38px;border-bottom:2px solid var(--line)}
 @media(max-width:800px){.hero{grid-template-columns:1fr;padding:28px 0}}
-.stamp{display:inline-block;padding:4px 9px;border:2px solid var(--ink);font:700 .7rem 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.1em;background:var(--pink);color:#fff;transform:rotate(-1.5deg);margin-bottom:14px}
-h1{font:400 clamp(2.5rem,6.5vw,4.3rem)/.94 'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 16px;position:relative}
-.riso-b{color:var(--blue);display:inline-block;mix-blend-mode:multiply}
-.riso-p{color:var(--pink);display:inline-block;mix-blend-mode:multiply;transform:translate(-2px,2px)}
-.lead{font-size:1.02rem;max-width:46ch;margin:0 0 22px}
+.stamp{display:inline-block;padding:4px 10px;border:2px solid #fff;font:700 .68rem 'Space Mono',monospace;text-transform:uppercase;letter-spacing:.1em;background:var(--g);color:#fff;transform:rotate(-1.5deg)}
+h1{font:400 clamp(2.4rem,6.5vw,4.2rem)/.95 'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 16px}
+.grad{background:linear-gradient(135deg,#7898ff,#b07dff 50%,#f3a8ff);-webkit-background-clip:text;color:transparent}
+.lead{font-size:1.02rem;color:var(--mut);max-width:46ch;margin:0 0 22px}
 .cta{display:flex;gap:10px;flex-wrap:wrap}
-.btn{padding:11px 18px;border:2px solid var(--ink);background:var(--blue);color:#fff;font:700 .8rem 'Space Mono',monospace;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--ink)}
-.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
-.btn2{padding:11px 18px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:700 .8rem 'Space Mono',monospace;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--pink)}
-.poster{position:relative;border:2px solid var(--ink);background:#0c0c10;padding:8px;box-shadow:7px 7px 0 var(--blue)}
-.poster::before{content:"";position:absolute;inset:-6px 6px 6px -6px;border:2px solid var(--pink);pointer-events:none;mix-blend-mode:multiply}
+.btn{padding:11px 18px;border:2px solid #fff;background:var(--g);color:#fff;font:700 .8rem 'Space Mono',monospace;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--pink)}
+.btn2{padding:11px 18px;border:2px solid var(--line);background:var(--card);color:#fff;font:700 .8rem 'Space Mono',monospace;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--vio);backdrop-filter:blur(12px)}
+.poster{position:relative;border:2px solid #fff;background:#070812;padding:8px;box-shadow:7px 7px 0 var(--vio)}
+.poster::before{content:"";position:absolute;inset:-6px 6px 6px -6px;border:2px solid var(--pink);pointer-events:none}
 .poster img{width:100%;display:block}
-.specs{display:grid;grid-template-columns:repeat(2,1fr);border-bottom:2px solid var(--ink)}
+.specs{display:grid;grid-template-columns:repeat(2,1fr);border-bottom:2px solid var(--line)}
 @media(max-width:680px){.specs{grid-template-columns:1fr}}
-.cell{padding:22px 18px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.cell{padding:22px 18px;border-right:2px solid var(--line);border-bottom:2px solid var(--line);background:rgba(7,8,18,.35)}
 .cell:nth-child(2n){border-right:none}@media(max-width:680px){.cell{border-right:none}}
-.cell:nth-last-child(-n+2){border-bottom:none}@media(max-width:680px){.cell:nth-last-child(-n+2){border-bottom:2px solid var(--ink)}.cell:last-child{border-bottom:none}}
+.cell:nth-last-child(-n+2){border-bottom:none}@media(max-width:680px){.cell:nth-last-child(-n+2){border-bottom:2px solid var(--line)}.cell:last-child{border-bottom:none}}
 .num{font:700 .76rem 'Space Mono',monospace;color:var(--pink);letter-spacing:.08em}
-.cell h3{font:400 1.2rem 'Archivo Black',sans-serif;text-transform:uppercase;margin:6px 0 6px}
-.cell p{margin:0;font-size:.92rem}
-.install{padding:36px 0 42px;border-bottom:2px solid var(--ink)}
+.cell h3{font:400 1.18rem 'Archivo Black',sans-serif;text-transform:uppercase;margin:6px 0}
+.cell p{margin:0;font-size:.92rem;color:var(--mut)}
+.install{padding:36px 0 42px;border-bottom:2px solid var(--line)}
 .install h2{font:400 1.7rem 'Archivo Black',sans-serif;text-transform:uppercase;margin:0 0 14px}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.tab{background:var(--paper);border:2px solid var(--ink);color:var(--ink);padding:6px 12px;font:700 .76rem 'Space Mono',monospace;text-transform:uppercase;cursor:pointer}
-.tab.on{background:var(--blue);color:#fff;box-shadow:3px 3px 0 var(--pink)}
-.term{border:2px solid var(--ink);background:#16161a;color:#f4efe6;box-shadow:6px 6px 0 var(--pink)}
-.term-top{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:2px solid #2e2e36;font:700 .74rem 'Space Mono',monospace;text-transform:uppercase}
-.copy{background:var(--pink);border:2px solid #fff;color:#fff;padding:3px 10px;font:700 .72rem 'Space Mono',monospace;text-transform:uppercase;cursor:pointer}
+.tab{background:var(--card);border:2px solid var(--line);color:var(--mut);padding:6px 12px;font:700 .76rem 'Space Mono',monospace;text-transform:uppercase;cursor:pointer}
+.tab.on{background:var(--g);border-color:#fff;color:#fff;box-shadow:3px 3px 0 var(--pink)}
+.term{border:2px solid #fff;background:var(--card);color:#f6f5ff;box-shadow:6px 6px 0 var(--vio);backdrop-filter:blur(14px)}
+.term-top{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:2px solid var(--line);font:700 .74rem 'Space Mono',monospace;text-transform:uppercase}
+.copy{background:var(--g);border:2px solid #fff;color:#fff;padding:3px 10px;font:700 .72rem 'Space Mono',monospace;text-transform:uppercase;cursor:pointer}
 .cmd{margin:0;padding:14px 16px;font:400 .8rem/1.6 'Space Mono',monospace;white-space:pre-wrap;word-break:break-word}
-footer{padding:20px 0 36px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font:700 .76rem 'Space Mono',monospace;text-transform:uppercase}
-footer a{color:var(--blue);text-decoration:none}footer a:hover{color:var(--pink)}
+footer{padding:20px 0 36px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font:700 .76rem 'Space Mono',monospace;text-transform:uppercase;color:var(--mut)}
+footer a{color:#fff;text-decoration:none}footer a:hover{color:var(--pink)}
 </style>
 </head>
 <body>
-<div class="grain"></div>
+<div class="bg-fixed"></div><div class="grain"></div>
 <div class="wrap">
   <nav>
-    <div class="brand"><svg viewBox="0 0 7.4 6.4" width="24" height="21" style="display:block;overflow:visible"><g transform="translate(.35,.35)" fill="#f43f5e" style="mix-blend-mode:multiply"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g><g fill="#1d4ed8" style="mix-blend-mode:multiply"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g></svg>KERYKON · ISSUE 01</div>
+    <div class="brand">
+      <svg viewBox="0 0 7.5 6.5" width="24" height="21" style="display:block;overflow:visible"><g transform="translate(.4,.4)" fill="#e078ff" opacity=".85"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g><g fill="#5b7cff"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g></svg>
+      KERYKON · ISSUE 01
+    </div>
     <div class="links"><a href="#specs">Specs</a><a href="#install">Install</a><a href="https://github.com/rezuca/kerykon">GitHub</a></div>
   </nav>
   <section class="hero">
     <div>
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px"><svg viewBox="0 0 7.4 6.4" width="52" height="45" style="display:block;overflow:visible"><g transform="translate(.35,.35)" fill="#f43f5e" style="mix-blend-mode:multiply"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g><g fill="#1d4ed8" style="mix-blend-mode:multiply"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g></svg><span class="stamp" style="margin:0">Termux · Linux · macOS · Windows · $5 VPS</span></div>
-      <h1><span class="riso-b">Hermes-Class</span><br><span class="riso-p">Autonomy.</span></h1>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
+        <svg viewBox="0 0 7.5 6.5" width="52" height="45" style="display:block;overflow:visible"><g transform="translate(.4,.4)" fill="#e078ff" opacity=".85"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g><g fill="#5b7cff"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g></svg>
+        <span class="stamp">Termux · Linux · macOS · Windows · $5 VPS</span>
+      </div>
+      <h1>Hermes-Class<br><span class="grad">Autonomy.</span></h1>
       <p class="lead">One dependency (<code>httpx</code>). Built in pure Python for Android phones and lean servers with SQLite FTS5 memory, 102+ cached skills, subagents, and MCP.</p>
       <div class="cta">
         <a class="btn" href="https://github.com/rezuca/kerykon">Get on GitHub</a>
