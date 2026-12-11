@@ -3,12 +3,12 @@ from pathlib import Path
 import httpx
 from kerykon.skills import seed_workspace
 from kerykon.social import SocialHub
-from kerykon.subagent import auto_compact, run_subagent
+from kerykon.subagent import auto_compact, auto_learn_skill, run_subagent
 from kerykon.tools import TOOLS, pick_tools, run_tool
 from kerykon.tui import B, D, R, Spinner, grad_text, pick_skills, render_banner, render_status
 from kerykon.vault import (
     PERSONALITIES, archive, cost_report, forget, get_soul,
-    init_vault, log_tokens, recall, remember, vault_stats,
+    get_cached, init_vault, log_tokens, recall, remember, set_cached, vault_stats,
 )
 
 HOME = Path.home() / ".kerykon"
@@ -43,8 +43,14 @@ async def ask(prompt: str, mode: str = "default", client=None):
         hist = [{"role": r, "content": c} for r, c in DB.execute("SELECT role,content FROM history ORDER BY id DESC LIMIT 10").fetchall()][::-1]
         msgs = [{"role": "system", "content": sys_msg}] + hist + [{"role": "user", "content": prompt}]
         tools = pick_tools(prompt)
+        simple = len(tools) <= 3 and len(prompt) < 120 and not prompt.startswith("/")
+        if simple:
+            hit = get_cached(DB, prompt)
+            if hit: return f"{hit}\n\n(0-token cache hit)", 0, 0, time.time() - t0
+        model_pick = FALLBACK_MODEL if simple else CLOUD_MODEL
+        trace = []
         for _ in range(6):
-            data, used_model = await _llm(client, msgs, tools, CLOUD_MODEL)
+            data, used_model = await _llm(client, msgs, tools, model_pick)
             u = data.get("usage", {}); tin += u.get("prompt_tokens", 0); tout += u.get("completion_tokens", 0)
             log_tokens(DB, used_model, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
             msg = data["choices"][0]["message"]; tcalls = msg.get("tool_calls") or []
@@ -52,6 +58,9 @@ async def ask(prompt: str, mode: str = "default", client=None):
                 ans = (msg.get("content") or "").strip()
                 DB.execute("INSERT INTO history(role,content,ts) VALUES('user',?,?),('assistant',?,?)", (prompt, time.time(), ans, time.time()))
                 DB.commit(); archive(DB, "chat", f"U: {prompt}\nA: {ans}", mode)
+                if simple and not trace: set_cached(DB, prompt, ans)
+                if len(trace) >= 2:
+                    asyncio.create_task(auto_learn_skill(prompt, "\n".join(trace), client, DB, SKILLS))
                 try: await auto_compact(DB, client)
                 except Exception: pass
                 return ans, tin, tout, time.time() - t0
@@ -63,6 +72,7 @@ async def ask(prompt: str, mode: str = "default", client=None):
                 else:
                     seen.add(sig); print(f"{D}  ↳ {fn}({raw[:50]}){R}")
                     res = await run_tool(fn, json.loads(raw), DB, HOME, HUB, client)
+                    trace.append(f"{fn}({raw[:80]}) -> {str(res)[:180]}")
                 msgs.append({"role": "tool", "tool_call_id": tc["id"], "content": str(res)[:3000]})
         return "Reached tool step limit.", tin, tout, time.time() - t0
     finally:

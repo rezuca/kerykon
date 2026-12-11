@@ -51,3 +51,18 @@ async def auto_compact(db, client: httpx.AsyncClient, threshold: int = 14) -> bo
     db.execute("INSERT INTO history(role, content, ts) VALUES('system', ?, ?)", (f"[Compacted Memory]\n{summary}", time.time()))
     db.commit()
     return True
+
+async def auto_learn_skill(prompt: str, trace: str, client: httpx.AsyncClient, db, skills_dir: Path):
+    msgs = [
+        {"role": "system", "content": "If this multi-step task solved a reusable workflow, output ONLY: SLUG|TITLE|2-line markdown steps. Otherwise output NONE."},
+        {"role": "user", "content": f"Task: {prompt[:300]}\nTrace: {trace[:1200]}"},
+    ]
+    data = await _call_worker(client, msgs, max_tokens=180)
+    u = data.get("usage", {})
+    log_tokens(db, WORKER_MODEL, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
+    out = (data["choices"][0]["message"].get("content") or "").strip()
+    if not out or out.startswith("NONE") or "|" not in out: return
+    parts = out.split("|", 2)
+    slug = "".join(c for c in parts[0].lower().replace(" ", "_") if c.isalnum() or c == "_")[:28]
+    if slug and len(parts) == 3:
+        (skills_dir / f"auto_{slug}.md").write_text(f"# {parts[1].strip()}\n{parts[2].strip()}\n", encoding="utf-8")

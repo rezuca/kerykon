@@ -35,6 +35,7 @@ def init_vault(home: Path) -> sqlite3.Connection:
             id INTEGER PRIMARY KEY AUTOINCREMENT, model TEXT, tin INT, tout INT, ts REAL);
         CREATE TABLE IF NOT EXISTS routines(
             id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, every_min INT, prompt TEXT, last_run REAL DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS reply_cache(h TEXT PRIMARY KEY, answer TEXT, ts REAL);
         CREATE TABLE IF NOT EXISTS drafts(
             id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, recipient TEXT, body TEXT, status TEXT DEFAULT 'pending', ts REAL);
     """)
@@ -121,3 +122,16 @@ def cost_report(db) -> str:
         usd = (tin * rate[0] + tout * rate[1]) / 1_000_000
         lines.append(f"{m}: {calls} calls | {tin:,} in / {tout:,} out (~${usd:.4f})")
     return "\n".join(lines)
+
+def get_cached(db, prompt: str, ttl: int = 86400):
+    h = hashlib.sha256(prompt.strip().lower().encode()).hexdigest()
+    row = db.execute("SELECT answer, ts FROM reply_cache WHERE h=?", (h,)).fetchone()
+    if row and (time.time() - row[1]) < ttl:
+        return row[0]
+    return None
+
+def set_cached(db, prompt: str, answer: str):
+    if len(answer) < 10 or len(prompt) > 240: return
+    h = hashlib.sha256(prompt.strip().lower().encode()).hexdigest()
+    db.execute("INSERT OR REPLACE INTO reply_cache(h,answer,ts) VALUES(?,?,?)", (h, answer, time.time()))
+    db.commit()
