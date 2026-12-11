@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Kerykon — Fast, Mobile-First Personal AI Agent by Rezuca</title>
+<meta name="description" content="Kerykon is an ultra-lightweight open-source AI agent for Android Termux, Linux, macOS, Windows, and $5 VPS with 102+ cached skills, SQLite FTS5 memory vault, subagents, and MCP." />
+<meta property="og:title" content="Kerykon — Personal AI Agent" />
+<meta property="og:description" content="1 dependency (httpx). 102+ skills. SQLite FTS5 vault. Subagents & MCP for Termux, Windows, macOS, Linux, and VPS." />
+<meta property="og:image" content="https://raw.githubusercontent.com/rezuca/kerykon/main/assets/demo.png" />
+<meta property="og:url" content="https://rezuca.github.io/kerykon/" />
+<meta name="twitter:card" content="summary_large_image" />
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Kerykon","operatingSystem":"Android, Linux, macOS, Windows","applicationCategory":"DeveloperApplication","url":"https://github.com/rezuca/kerykon","author":{"@type":"Person","name":"Rishad Alam","url":"https://github.com/rezuca"}}
+</script>
+<style>
+:root{--bg:#07080d;--card:#0e101a;--b:#1f2338;--t:#eef0ff;--m:#98a0c2;--g:linear-gradient(135deg,#2e24ff,#8242f5,#e078ff)}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--t)}
+.wrap{max-width:860px;margin:auto;padding:42px 20px}.hero{text-align:center}
+h1{font-size:clamp(2.4rem,7vw,4rem);margin:0;background:var(--g);-webkit-background-clip:text;color:transparent;letter-spacing:.04em}
+.sub{color:var(--m);margin:6px 0 22px}.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:28px}
+a.btn{padding:11px 20px;border-radius:10px;text-decoration:none;font-weight:600;color:#fff;background:var(--g)}
+a.ghost{background:var(--card);border:1px solid var(--b);color:var(--t)}
+.shot{max-width:420px;width:100%;border-radius:14px;border:1px solid var(--b);box-shadow:0 20px 60px #2e24ff28}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:34px 0}
+.card{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:16px}.card h3{margin:0 0 6px;font-size:1rem}
+.card p{margin:0;color:var(--m);font-size:.92rem}
+pre{background:#0b0d15;border:1px solid var(--b);border-radius:10px;padding:14px;overflow-x:auto;font-size:.88rem;color:#c9d1ff}
+footer{margin-top:40px;text-align:center;color:var(--m);font-size:.9rem}footer a{color:#b794ff;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>KERYKON</h1>
+    <p class="sub">Rezuca · Fast, Mobile-First Personal AI Agent</p>
+    <div class="btns">
+      <a class="btn" href="https://github.com/rezuca/kerykon">View on GitHub</a>
+      <a class="btn ghost" href="#install">Quick Install</a>
+    </div>
+    <img class="shot" src="https://raw.githubusercontent.com/rezuca/kerykon/main/assets/demo.png" alt="Kerykon CLI Screenshot" />
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Zero-Bloat Speed</h3><p>Pure Python + httpx only. Instant startup on Android Termux, desktops, and $5 Linux VPS hosts.</p></div>
+    <div class="card"><h3>SQLite FTS5 Vault</h3><p>SOUL.md, USER.md, MEMORY.md + deduplicated BM25 search across facts, entities, and history.</p></div>
+    <div class="card"><h3>102+ Cached Skills</h3><p>Lazy top-8 skill injection, dynamic tool pruning, cheap 20B subagents, and auto-compaction.</p></div>
+    <div class="card"><h3>Bots &amp; MCP Ready</h3><p>24/7 Telegram control bot, WhatsApp webhook bridge, human-approved drafts, and Claude/Codex MCP.</p></div>
+  </div>
+  <h2 id="install">Quick Install (Termux / Linux / macOS)</h2>
+  <pre>git clone https://github.com/rezuca/kerykon.git && cd kerykon && ./install.sh
+kerykon setup && kerykon</pre>
+  <h2>Windows (PowerShell)</h2>
+  <pre>git clone https://github.com/rezuca/kerykon.git; cd kerykon; .\install.ps1</pre>
+  <footer>
+    Built by <a href="https://github.com/rezuca">Rishad Alam (rezuca)</a> ·
+    <a href="https://instagram.com/rezucai">Instagram @rezucai</a> ·
+    <a href="https://youtube.com/@kerykon">YouTube @kerykon</a> ·
+    <a href="mailto:support.zenx@gmail.com">support.zenx@gmail.com</a>
+  </footer>
+</div>
+</body>
+</html>
