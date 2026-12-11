@@ -141,7 +141,7 @@ codex mcp add kerykon -- kerykon mcp
 - `USER.md` — Owner profile and preferences.
 - `MEMORY.md` — Auto-synced top-priority facts.
 - `kerykon.db` — SQLite (`WAL` + `FTS5`) storing facts, entities, SHA-256 deduplicated archives, chat history, drafts, routines, and token logs.
-- `skills/*.md` — 102+ auto-seeded skills plus your own custom skills.
+- `skills/*.md` — 102+ auto-seeded skills plus your own custom skills ([browse full catalog](SKILLS.md)).
 
 ## Security & Human-in-the-Loop
 
