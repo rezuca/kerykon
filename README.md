@@ -2,7 +2,7 @@
 
 # Kerykon
 
-<img src="assets/demo.png" width="420" alt="Kerykon CLI" />
+<img src="assets/demo.png?v=2" width="420" alt="Kerykon CLI" />
 
 **Rezuca · Personal AI Agent**
 
