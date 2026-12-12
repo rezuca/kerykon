@@ -54,6 +54,8 @@ async def auto_compact(db, client: httpx.AsyncClient, threshold: int = 14) -> bo
     return True
 
 async def auto_learn_skill(prompt: str, trace: str, client: httpx.AsyncClient, db, skills_dir: Path):
+    if "web_fetch" in trace or "web_search" in trace:
+        return
     msgs = [
         {"role": "system", "content": "If this multi-step task solved a reusable workflow, output ONLY: SLUG|TITLE|2-line markdown steps. Otherwise output NONE."},
         {"role": "user", "content": f"Task: {prompt[:300]}\nTrace: {trace[:1200]}"},
@@ -63,6 +65,9 @@ async def auto_learn_skill(prompt: str, trace: str, client: httpx.AsyncClient, d
     log_tokens(db, WORKER_MODEL, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
     out = (data["choices"][0]["message"].get("content") or "").strip()
     if not out or out.startswith("NONE") or "|" not in out: return
+    bad = (".env", "bot_token", "groq_api_key", "rm -rf", "curl ", "wget ", "| sh", "| bash", "eval(", "exec(", "base64", "subprocess")
+    if any(b in out.lower() for b in bad):
+        return
     parts = out.split("|", 2)
     slug = "".join(c for c in parts[0].lower().replace(" ", "_") if c.isalnum() or c == "_")[:28]
     if slug and len(parts) == 3:

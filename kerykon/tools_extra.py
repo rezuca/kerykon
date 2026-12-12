@@ -1,3 +1,4 @@
+import os
 import base64, csv, datetime, hashlib, json, math, os, platform, re, secrets, socket, subprocess
 from pathlib import Path
 import httpx
@@ -147,10 +148,23 @@ async def run_extra_tool(name, args, db, home: Path, client: httpx.AsyncClient):
         with tempfile.TemporaryDirectory() as td:
             if shutil.which("docker"):
                 img = "python:3.12-slim" if "py" in lang else "alpine:3.20"
-                cmd = ["docker", "run", "--rm", "--network=none", "-m", "256m", img,
+                cmd = ["docker", "run", "--rm", "--network=none", "--cap-drop=ALL", "--pids-limit=64", "-m", "256m", img,
                        "python3" if "py" in lang else "sh", "-c", code]
             else:
                 cmd = ["python3" if "py" in lang else "sh", "-c", code]
-            p = subprocess.run(cmd, cwd=td, capture_output=True, text=True, timeout=15)
+            safe_env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": td, "TMPDIR": td}
+        def _limits():
+            try:
+                import resource
+                resource.setrlimit(resource.RLIMIT_CPU, (10, 10))
+                resource.setrlimit(resource.RLIMIT_FSIZE, (10 * 1024 * 1024, 10 * 1024 * 1024))
+            except Exception:
+                pass
+        kw = {"cwd": td, "capture_output": True, "text": True, "timeout": 15}
+        if not shutil.which("docker"):
+            kw["env"] = safe_env
+            if os.name == "posix":
+                kw["preexec_fn"] = _limits
+        p = subprocess.run(cmd, **kw)
             return ((p.stdout + p.stderr).strip()[:3000]) or "(no output)"
     return "Unknown extra tool."
