@@ -2,20 +2,20 @@ import json, subprocess
 from pathlib import Path
 import httpx
 from kerykon.subagent import run_subagent
+from kerykon.tools_extra import EXTRA_TOOLS, run_extra_tool
 from kerykon.vault import archive, recall, remember, save_entity
 
 def _t(name, desc, props):
     return {"type": "function", "function": {"name": name, "description": desc,
             "parameters": {"type": "object", "properties": props, "required": list(props.keys())}}}
 
-TOOLS = [
+CORE_TOOLS = [
     _t("remember_fact", "Save a durable user/project fact to long-term memory",
        {"key": {"type": "string"}, "value": {"type": "string"}, "tag": {"type": "string"}, "importance": {"type": "integer"}}),
     _t("save_entity", "Store a person, client, or project profile in the vault",
        {"name": {"type": "string"}, "kind": {"type": "string"}, "details": {"type": "string"}}),
     _t("recall_vault", "Search all saved facts, entities, and past history via FTS5", {"query": {"type": "string"}}),
-    _t("delegate_task", "Delegate a research, summary, or draft subtask to a fast worker subagent",
-       {"task": {"type": "string"}}),
+    _t("delegate_task", "Delegate a research, summary, or draft subtask to a fast worker subagent", {"task": {"type": "string"}}),
     _t("read_skill", "Load full instructions for a skill by name", {"name": {"type": "string"}}),
     _t("save_skill", "Create or update a reusable markdown skill", {"name": {"type": "string"}, "content": {"type": "string"}}),
     _t("fetch_unread", "Fetch unread social/messaging inbox items", {"platform": {"type": "string"}}),
@@ -30,18 +30,26 @@ TOOLS = [
     _t("list_routines", "List active scheduled routines", {"filter": {"type": "string"}}),
 ]
 
+TOOLS = CORE_TOOLS + EXTRA_TOOLS
+
 def pick_tools(prompt: str):
     p = prompt.lower()
     keep = {"remember_fact", "recall_vault", "read_skill"}
-    if any(w in p for w in ("delegate", "research", "compare", "analyze", "summarize", "subagent", "plan")): keep.add("delegate_task")
+    if any(w in p for w in ("forget", "delete fact", "list fact", "export vault")): keep |= {"forget_fact", "list_facts", "export_vault"}
     if any(w in p for w in ("person", "client", "project", "contact", "profile")): keep.add("save_entity")
-    if any(w in p for w in ("inbox", "unread", "brief", "triage", "reply", "whatsapp", "telegram", "dm")): keep |= {"fetch_unread", "queue_reply"}
-    if any(w in p for w in ("file", "code", "edit", "read", "write", "script", ".py")): keep |= {"read_file", "write_file"}
-    if any(w in p for w in ("http", "url", "web", "site", "fetch", "search")): keep.add("web_fetch")
-    if any(w in p for w in ("run", "shell", "git", "termux", "cmd", "ls", "python")): keep.add("run_shell")
-    if any(w in p for w in ("skill", "learn", "save skill")): keep.add("save_skill")
-    if any(w in p for w in ("every", "routine", "cron", "schedule", "remind")): keep |= {"add_routine", "list_routines"}
-    return [t for t in TOOLS if t["function"]["name"] in keep]
+    if any(w in p for w in ("delegate", "research", "compare", "analyze", "summarize", "subagent", "plan")): keep.add("delegate_task")
+    if any(w in p for w in ("inbox", "unread", "brief", "triage", "reply", "whatsapp", "telegram", "draft")): keep |= {"fetch_unread", "queue_reply", "list_drafts"}
+    if any(w in p for w in ("file", "code", "edit", "read", "write", "patch", "folder", "dir", "search", "csv", "line", "delete", ".py", ".md")):
+        keep |= {"read_file", "write_file", "append_file", "patch_file", "list_dir", "search_files", "file_info", "count_lines", "csv_summary", "delete_file"}
+    if any(w in p for w in ("http", "url", "web", "site", "fetch", "api", "dns", "link", "ping", "port")):
+        keep |= {"web_fetch", "http_json", "check_url", "dns_lookup", "extract_links", "ping_host"}
+    if any(w in p for w in ("git", "repo", "commit", "diff", "status")): keep |= {"git_status", "git_diff", "git_commit"}
+    if any(w in p for w in ("run", "shell", "termux", "cmd", "ls", "python", "sys", "env", "cpu")): keep |= {"run_shell", "sys_info", "env_get"}
+    if any(w in p for w in ("calc", "math", "json", "hash", "sha256", "md5", "base64", "password", "time", "date")):
+        keep |= {"calc", "json_parse", "hash_text", "base64_conv", "gen_password", "now_time"}
+    if any(w in p for w in ("skill", "learn", "save skill")): keep |= {"save_skill", "list_skills"}
+    if any(w in p for w in ("every", "routine", "cron", "schedule", "remind")): keep |= {"add_routine", "list_routines", "remove_routine"}
+    return [t for t in TOOLS if t["function"]["name"] in keep][:12]
 
 async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
     if name == "remember_fact":
@@ -57,12 +65,10 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
         return p.read_text(encoding="utf-8")[:3000] if p.exists() else "Skill not found."
     if name == "save_skill":
         p = home / "skills" / f"{args['name'].replace('.md','')}.md"
-        p.write_text(args["content"], encoding="utf-8")
-        return f"Saved skill {p.stem}."
+        p.write_text(args["content"], encoding="utf-8"); return f"Saved skill {p.stem}."
     if name == "fetch_unread":
         items = await hub.fetch_unread(args["platform"]) if hasattr(hub, "fetch_unread") else []
-        txt = json.dumps(items, ensure_ascii=False)[:2500]; archive(db, "inbox", txt, args["platform"])
-        return txt
+        txt = json.dumps(items, ensure_ascii=False)[:2500]; archive(db, "inbox", txt, args["platform"]); return txt
     if name == "queue_reply":
         cur = db.execute("INSERT INTO drafts(platform,recipient,body,ts) VALUES(?,?,?,strftime('%s','now'))",
                          (args["platform"], args["recipient"], args["body"]))
@@ -88,4 +94,4 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
     if name == "list_routines":
         rows = db.execute("SELECT id,name,every_min,prompt FROM routines").fetchall()
         return "\n".join(f"#{i} {n} (every {m}m): {pr}" for i, n, m, pr in rows) or "No routines."
-    return "Unknown tool."
+    return await run_extra_tool(name, args, db, home, client)

@@ -20,6 +20,20 @@ DB = init_vault(HOME)
 seed_workspace(HOME)
 HUB = SocialHub()
 
+def _friendly_err(e: Exception) -> str:
+    if isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout)):
+        return "Offline: No internet connection — check Wi-Fi/data and try again."
+    if isinstance(e, httpx.ReadTimeout):
+        return "Timeout: API took too long to respond — try again."
+    if isinstance(e, httpx.HTTPStatusError):
+        code = e.response.status_code
+        if code == 401: return "Invalid API key (401) — run 'kerykon setup' to update it."
+        if code in (402, 403): return f"API access/quota error ({code}) — check your account plan."
+        if code == 404: return "Model or endpoint not found (404) — check LLM_MODEL in ~/.kerykon/.env."
+        if code == 429: return "Rate limit hit (429) — wait a few seconds and retry."
+        return f"API error ({code}) — try again shortly."
+    return str(e).splitlines()[0][:140]
+
 async def _llm(client, msgs, tools, model):
     key = (os.getenv("GROQ_API_KEY") or os.getenv("CLOUD_API_KEY") or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
     if not key: raise RuntimeError("API key missing in ~/.kerykon/.env — run: kerykon setup")
@@ -152,10 +166,13 @@ async def run_cli():
                 if q == "/clear": DB.execute("DELETE FROM history"); DB.commit(); print("History cleared (Vault kept).\n"); continue
                 if q == "/brief": q = "Check unread messages across platforms and give me a crisp priority brief."
                 elif q == "/triage": q = "Fetch unread messages, rank urgent ones, and queue polite reply drafts for approval."
-                async with Spinner("thinking"):
-                    ans, tin, tout, dt = await ask(q, mode, client)
-                print(f"\n{ans}\n")
-                render_status(tin, tout, dt, mode, vault_stats(DB, HOME)["total"])
+                try:
+                    async with Spinner("thinking"):
+                        ans, tin, tout, dt = await ask(q, mode, client)
+                    print(f"\n{ans}\n")
+                    render_status(tin, tout, dt, mode, vault_stats(DB, HOME)["total"])
+                except Exception as e:
+                    print(f"\n\033[38;2;255;85;110m✗ {_friendly_err(e)}{R}\n")
         finally:
             bg.cancel()
 
