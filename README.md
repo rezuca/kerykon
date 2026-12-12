@@ -159,7 +159,7 @@ codex mcp add kerykon -- kerykon mcp
 
 ## Benchmarks (Measured on Android Termux)
 
-| Metric | Kerykon v1 |
+| Metric | Kerykon |
 |---|---|
 | **Cold Module Startup** | `414.4 ms` |
 | **Peak RSS Memory** | `31.5 MB` |

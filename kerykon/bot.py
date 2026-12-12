@@ -46,7 +46,7 @@ async def _run_bot():
                         if not cid or not txt or (admin and cid != admin):
                             continue
                         if txt in ("/start", "/help"):
-                            reply = "Kerykon v1 online. Send any task or question."
+                            reply = "Kerykon online. Send any task or question."
                         else:
                             try:
                                 res = await ask(txt, client=http)

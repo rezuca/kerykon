@@ -121,7 +121,7 @@ def render_banner(model, home, n_skills, n_tools, vault_count=0, mode="default",
     print(f"{' ' * max(0, (cols - len(sub)) // 2)}{D}{sub}{R}")
     print(grad_text("╭" + "─" * w + "╮"))
     info = [
-        f"{B}{grad_text('Kerykon v1')}{R}",
+        f"{B}{grad_text('Kerykon')}{R}",
         f"{D}Rezuca · Personal Agent{R}",
         f"{mc}Model:{R}  {short_m}",
         f"{mc}Tools:{R}  {n_tools} {D}(pruned){R}",
