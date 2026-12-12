@@ -23,7 +23,7 @@ def doctor():
 def main():
     try:
         _main()
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, asyncio.CancelledError):
         print("\nStopped.")
     except Exception as e:
         try:
@@ -31,7 +31,7 @@ def main():
             msg = _friendly_err(e)
         except Exception:
             msg = f"{type(e).__name__}: {e}"
-        print(f"\nError: {msg}")
+        print(f"\n\033[38;2;255;110;180mError:\033[0m {msg}")
         sys.exit(1)
 
 def _main():
