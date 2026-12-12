@@ -59,7 +59,7 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
         save_entity(db, args["name"], args["kind"], args["details"])
         return f"Saved entity {args['name']} ({args['kind']})."
     if name == "recall_vault": return recall(db, args["query"])
-    if name == "delegate_task", "parallel_tasks": return await run_subagent(args["task"], client, db, home)
+    if name == "delegate_task": return await run_subagent(args["task"], client, db, home)
     if name == "read_skill":
         p = home / "skills" / f"{args['name'].replace('.md','')}.md"
         return p.read_text(encoding="utf-8")[:3000] if p.exists() else "Skill not found."
@@ -82,7 +82,7 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
     if name == "web_fetch":
         r = await client.get(args["url"], follow_redirects=True, timeout=15)
         txt = r.text[:3500]; archive(db, "web", txt, args["url"]); return txt
-    if name == "run_shell", "run_sandbox":
+    if name == "run_shell":
         cmd = args["cmd"]
         if any(bad in cmd for bad in ("rm -rf /", "mkfs", ":(){")): return "Blocked unsafe command."
         p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=20)
