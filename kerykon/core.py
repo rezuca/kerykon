@@ -99,7 +99,7 @@ async def _scheduler(client):
         for rid, name, every_min, pr, last_run in DB.execute("SELECT id,name,every_min,prompt,last_run FROM routines").fetchall():
             if now - (last_run or 0) >= every_min * 60:
                 DB.execute("UPDATE routines SET last_run=? WHERE id=?", (now, rid)); DB.commit()
-                try: await run_parallel, run_subagent(f"Routine [{name}]: {pr}", client, DB, HOME)
+                try: await run_subagent(f"Routine [{name}]: {pr}", client, DB, HOME)
                 except Exception: pass
 
 async def run_cli():
@@ -127,7 +127,7 @@ async def run_cli():
                     async with Spinner("parallel workers"): res = await run_parallel(q[10:].split("|"), client, DB, HOME)
                     print(f"\n{res}\n"); continue
                 if q.startswith("/delegate "):
-                    async with Spinner("subagent"): res = await run_parallel, run_subagent(q[10:], client, DB, HOME)
+                    async with Spinner("subagent"): res = await run_subagent(q[10:], client, DB, HOME)
                     print(f"\n{res}\n"); continue
                 if q == "/routines":
                     rows = DB.execute("SELECT id,name,every_min,prompt FROM routines").fetchall()
