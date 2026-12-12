@@ -21,6 +21,20 @@ def doctor():
     print(f"- Skills loaded: {len(skills)}")
 
 def main():
+    try:
+        _main()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+    except Exception as e:
+        try:
+            from kerykon.core import _friendly_err
+            msg = _friendly_err(e)
+        except Exception:
+            msg = f"{type(e).__name__}: {e}"
+        print(f"\nError: {msg}")
+        sys.exit(1)
+
+def _main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "setup": run_setup(); return
     load_env()

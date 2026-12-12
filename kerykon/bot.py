@@ -30,6 +30,14 @@ async def _run_bot():
             while True:
                 try:
                     r = (await http.get(f"{api}/getUpdates", params={"timeout": 25, "offset": offset}, timeout=35)).json()
+                    if not r.get("ok"):
+                        code = r.get("error_code")
+                        if code == 401:
+                            print("Error: Invalid BOT_TOKEN in ~/.kerykon/.env"); return
+                        if code == 409:
+                            print("Error: Another kerykon bot is already running (run: pkill -f \"kerykon bot\")"); return
+                        print(f"Telegram error: {r.get('description', 'Unknown error')}")
+                        await asyncio.sleep(3); continue
                     for u in r.get("result", []):
                         offset = u["update_id"] + 1
                         msg = u.get("message") or {}
