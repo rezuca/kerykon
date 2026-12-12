@@ -128,7 +128,7 @@ def render_banner(model, home, n_skills, n_tools, vault_count=0, mode="default",
         f"{mc}Skills:{R} {n_skills} {D}(cached){R}",
         f"{mc}Vault:{R}  {vault_count} {D}(FTS5+WAL){R}",
         f"{mc}Mode:{R}   {mode}",
-        f"{D}Home:   {short_home}{R}",
+        f"{mc}Home:{R}   {short_home}",
         f"{rc}● ready{R} {D}· sid:{sid}{R}",
     ]
     for lrow, irow in zip(grad_2d(LOGO), info):
@@ -150,6 +150,6 @@ def render_banner(model, home, n_skills, n_tools, vault_count=0, mode="default",
     print(grad_text("╰" + "─" * w + "╯") + "\n")
 
 def render_status(tin, tout, elapsed, mode, vault_count=0):
-    fill = max(1, min(10, int((tin + tout) / 1600) + 1))
+    fill = max(1, min(10, int((tin + tout) / 500) + 1))
     bar = grad_text("█" * fill) + D + "░" * (10 - fill) + R
     print(f"{D}[{bar}{D}] {tin}+{tout} tok · {elapsed:.1f}s · {mode} · vault:{vault_count}{R}\n")
