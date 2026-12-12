@@ -157,6 +157,16 @@ codex mcp add kerykon -- kerykon mcp
 - **Support:** [support.zenx@gmail.com](mailto:support.zenx@gmail.com)
 - **GitHub:** [rezuca/kerykon](https://github.com/rezuca/kerykon)
 
+## Benchmarks (Measured on Android Termux)
+
+| Metric | Kerykon v1 |
+|---|---|
+| **Cold Module Startup** | `414.4 ms` |
+| **Peak RSS Memory** | `31.5 MB` |
+| **Required Dependencies** | `1` (`httpx` + Python stdlib) |
+| **Simple Turn Latency** | `0.8s – 1.1s` (~1K prompt tokens) |
+| **Tools / Skills** | `46` pruned tools · `102+` cached skills |
+
 ## License
 
 MIT — see [LICENSE](LICENSE). Built by **Rishad Alam ([rezuca](https://github.com/rezuca))**.
