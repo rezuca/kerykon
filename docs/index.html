@@ -4,132 +4,145 @@
 <meta charset="utf-8" />
 <meta name="google-site-verification" content="vzSF_zVpp0Zpvhq3lfSJwlvQTo2zad8nE2jlRsJGv_k" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Kerykon — Better Than Any Open-Source AI Agent</title>
+<title>Kerykon OS — Better Than Any Open-Source AI Agent</title>
 <meta name="description" content="Kerykon is a fast, mobile-first AI agent for Android Termux, Linux, macOS, Windows, and $5 VPS with 44 tools, 102+ skills, SQLite FTS5 vault, subagents, and MCP." />
 <meta property="og:image" content="https://raw.githubusercontent.com/rezuca/kerykon/main/assets/demo.png?v=2" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
 <style>
-:root{--ink:#f5f6ff;--mut:#b9b6e4;--blue:#2e24ff;--vio:#8242f5;--pink:#e078ff;--line:rgba(255,255,255,.16);--card:rgba(7,8,18,.68);--g:linear-gradient(135deg,#2e24ff,#8242f5 52%,#e078ff)}
+:root{--paper:#f3ede2;--ink:#141416;--mut:#52504c;--blue:#1446d8;--red:#e63329;--line:#141416;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{display:none}
-html{scroll-behavior:smooth;background:#05060c}
-body{margin:0;color:var(--ink);font:15.5px/1.55 'Space Grotesk',sans-serif;overflow-x:hidden}
-.bg-fixed{position:fixed;inset:0;z-index:0;pointer-events:none;background:
-  radial-gradient(90% 60% at 10% 8%,#2e24ff88,transparent 62%),
-  radial-gradient(80% 55% at 90% 28%,#8242f578,transparent 60%),
-  radial-gradient(85% 55% at 30% 95%,#e078ff60,transparent 62%),#05060c}
-.dither{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.22;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:8px 8px}
-.nums{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;font:600 .85rem 'IBM Plex Mono',monospace;color:rgba(255,255,255,.16)}
-.nums span{position:absolute;animation:drift 9s ease-in-out infinite}
-@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
-.wrap{position:relative;z-index:1;max-width:980px;margin:auto;padding:0 18px}
-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--line);font:600 .78rem 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
-.brand{display:flex;align-items:center;gap:10px;color:#fff}
-.links{display:flex;gap:18px}.links a{color:var(--mut);text-decoration:none}.links a:hover{color:var(--pink)}
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:34px;align-items:center;padding:44px 0 40px;border-bottom:1px solid var(--line)}
-@media(max-width:800px){.hero{grid-template-columns:1fr;padding:28px 0}}
-.stamp{display:inline-block;padding:4px 10px;border:1px solid #fff;font:600 .68rem 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.1em;background:var(--g);color:#fff}
-h1{font:400 clamp(2.2rem,5.8vw,3.9rem)/.96 'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 16px}
-.grad{background:linear-gradient(135deg,#85a2ff,#b784ff 50%,#f3a8ff);-webkit-background-clip:text;color:transparent}
-.lead{font-size:1rem;color:var(--mut);max-width:46ch;margin:0 0 20px}
-.pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
-.pill{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);background:var(--card);font:600 .72rem 'IBM Plex Mono',monospace;color:#fff;backdrop-filter:blur(10px);animation:flt 4s ease-in-out infinite}
-.pill:nth-child(2){animation-delay:.6s}.pill:nth-child(3){animation-delay:1.2s}.pill:nth-child(4){animation-delay:1.8s}
-.pdot{width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--pink)}
-@keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+html,body{margin:0;min-height:100%;background:var(--paper);color:var(--ink);font:15.5px/1.55 'Plus Jakarta Sans',sans-serif;overflow-x:hidden}
+#riso-bg{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
+.grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.menubar{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:rgba(243,237,226,.78);backdrop-filter:blur(18px) saturate(160%);border-bottom:1.5px solid var(--ink);font:600 .76rem 'IBM Plex Mono',monospace;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px;letter-spacing:.06em}
+.navlinks{display:flex;gap:14px;align-items:center}.navlinks a{color:var(--ink);text-decoration:none;padding:6px 4px}.navlinks a:hover{color:var(--red)}
+.os{position:relative;z-index:1;max-width:1040px;margin:auto;padding:22px 16px 92px;display:grid;gap:22px}
+.win{background:var(--paper);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--ink);transition:transform .28s var(--ease),opacity .24s var(--ease)}
+.win.hidden{display:none}
+.wbar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:2px solid var(--ink);background:#ebe3d5;font:600 .72rem 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.06em;cursor:grab;user-select:none}
+.wdots{display:flex;gap:6px}.wdots i{width:9px;height:9px;border:1.5px solid var(--ink);border-radius:50%;display:block}.wdots i:first-child{background:var(--red)}.wdots i:nth-child(2){background:var(--blue)}
+.wbody{padding:24px 20px}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+.tag{display:inline-block;padding:4px 9px;border:1.5px solid var(--ink);background:var(--red);color:#fff;font:600 .68rem 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.08em}
+h1{font:400 clamp(2.2rem,6vw,3.9rem)/.94 'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:-.03em;margin:14px 0}
+.ov-b{color:var(--blue);mix-blend-mode:multiply;display:inline-block}
+.ov-r{color:var(--red);mix-blend-mode:multiply;display:inline-block;transform:translate(-2px,2px)}
+.lead{color:var(--mut);max-width:46ch;margin:0 0 18px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border:1.5px solid var(--ink);margin:0 0 20px;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.m{padding:10px 12px;border-right:1.5px solid var(--ink)}.m:last-child{border-right:none}
+@media(max-width:560px){.m:nth-child(2){border-right:none}.m:nth-child(-n+2){border-bottom:1.5px solid var(--ink)}}
+.m b{display:block;font:400 1.35rem 'Archivo Black',sans-serif;color:var(--blue)}.m span{font:600 .68rem 'IBM Plex Mono',monospace;text-transform:uppercase;color:var(--mut)}
 .cta{display:flex;gap:10px;flex-wrap:wrap}
-.btn{padding:11px 18px;border:1px solid #fff;background:var(--g);color:#fff;font:600 .8rem 'IBM Plex Mono',monospace;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--pink)}
-.btn2{padding:11px 18px;border:1px solid var(--line);background:var(--card);color:#fff;font:600 .8rem 'IBM Plex Mono',monospace;text-transform:uppercase;text-decoration:none;backdrop-filter:blur(10px)}
-.poster{border:1px solid #fff;background:#070812;padding:8px;box-shadow:7px 7px 0 var(--vio)}
-.poster img{width:100%;display:block}
-.specs{display:grid;grid-template-columns:repeat(2,1fr);border-bottom:1px solid var(--line)}
-@media(max-width:680px){.specs{grid-template-columns:1fr}}
-.cell{padding:22px 18px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:rgba(7,8,18,.42)}
-.cell:nth-child(2n){border-right:none}@media(max-width:680px){.cell{border-right:none}}
-.cell:nth-last-child(-n+2){border-bottom:none}@media(max-width:680px){.cell:nth-last-child(-n+2){border-bottom:1px solid var(--line)}.cell:last-child{border-bottom:none}}
-.num{font:600 .74rem 'IBM Plex Mono',monospace;color:var(--pink);letter-spacing:.08em}
-.cell h3{font:400 1.15rem 'Archivo Black',sans-serif;text-transform:uppercase;margin:6px 0}
-.cell p{margin:0;font-size:.92rem;color:var(--mut)}
-.install{padding:36px 0 42px;border-bottom:1px solid var(--line)}
-.install h2{font:400 1.65rem 'Archivo Black',sans-serif;text-transform:uppercase;margin:0 0 14px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-.tab{background:var(--card);border:1px solid var(--line);color:var(--mut);padding:6px 12px;font:600 .75rem 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer}
-.tab.on{background:var(--g);border-color:#fff;color:#fff;box-shadow:3px 3px 0 var(--pink)}
-.term{border:1px solid #fff;background:var(--card);color:#f5f6ff;box-shadow:6px 6px 0 var(--vio);backdrop-filter:blur(14px)}
-.term-top{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--line);font:600 .74rem 'IBM Plex Mono',monospace;text-transform:uppercase}
-.copy{background:var(--g);border:1px solid #fff;color:#fff;padding:3px 10px;font:600 .72rem 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer}
-.cmd{margin:0;padding:14px 16px;font:400 .8rem/1.6 'IBM Plex Mono',monospace;white-space:pre-wrap;word-break:break-word}
-footer{padding:20px 0 36px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font:600 .75rem 'IBM Plex Mono',monospace;text-transform:uppercase;color:var(--mut)}
-footer a{color:#fff;text-decoration:none}footer a:hover{color:var(--pink)}
+.btn{min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border:2px solid var(--ink);background:var(--blue);color:#fff;font:600 .78rem 'IBM Plex Mono',monospace;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--ink);transition:transform .1s ease-out}
+.btn:active,.btn2:active,.tab:active,.dock button:active,.copy:active{transform:scale(.97)}
+.btn2{min-height:44px;display:inline-flex;align-items:center;padding:0 18px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:600 .78rem 'IBM Plex Mono',monospace;text-transform:uppercase;text-decoration:none;box-shadow:4px 4px 0 var(--red)}
+.proof{position:relative;border:2px solid var(--ink);padding:8px;background:#0a0a0c;box-shadow:6px 6px 0 var(--blue)}
+.proof::before{content:"";position:absolute;inset:-6px 6px 6px -6px;border:2px solid var(--red);pointer-events:none;mix-blend-mode:multiply}
+.proof img{width:100%;display:block}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}@media(max-width:680px){.grid2{grid-template-columns:1fr}}
+.card{border:1.5px solid var(--ink);padding:16px;background:#faf6ee}
+.card small{font:600 .7rem 'IBM Plex Mono',monospace;color:var(--red);text-transform:uppercase}
+.card h3{font:400 1.1rem 'Archivo Black',sans-serif;text-transform:uppercase;margin:4px 0 6px}
+.card p{margin:0;color:var(--mut);font-size:.9rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tab{min-height:40px;background:var(--paper);border:1.5px solid var(--ink);color:var(--ink);padding:0 12px;font:600 .74rem 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer}
+.tab.on{background:var(--blue);color:#fff;box-shadow:3px 3px 0 var(--red)}
+.term{border:2px solid var(--ink);background:#141416;color:#f3ede2;box-shadow:5px 5px 0 var(--red)}
+.ttop{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1.5px solid #2e2e34;font:600 .72rem 'IBM Plex Mono',monospace;text-transform:uppercase}
+.copy{min-height:32px;background:var(--red);border:1.5px solid #fff;color:#fff;padding:0 10px;font:600 .7rem 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer}
+.cmd{margin:0;padding:14px;font:400 .8rem/1.6 'IBM Plex Mono',monospace;white-space:pre-wrap;word-break:break-word}
+.dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:45;display:flex;gap:6px;padding:6px;background:rgba(243,237,226,.86);backdrop-filter:blur(18px);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.dock button{min-height:38px;padding:0 12px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);font:600 .72rem 'IBM Plex Mono',monospace;text-transform:uppercase;cursor:pointer}
+.dock button.on{background:var(--red);color:#fff}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 4px;font:600 .74rem 'IBM Plex Mono',monospace;text-transform:uppercase;color:var(--mut)}
+footer a{color:var(--blue);text-decoration:none}footer a:hover{color:var(--red)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="bg-fixed"></div><div class="dither"></div><div class="nums" id="nums"></div>
-<div class="wrap">
-  <nav>
-    <div class="brand">
-      <svg viewBox="0 0 7.4 6.4" width="24" height="21" style="display:block;overflow:visible"><g transform="translate(.35,.35)" fill="#e078ff"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g><g fill="#5b7cff"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g></svg>
-      KERYKON
+<canvas id="riso-bg"></canvas><div class="grain"></div>
+<header class="menubar">
+  <div class="brand">
+    <svg viewBox="0 0 7.4 6.4" width="22" height="19" style="overflow:visible"><g transform="translate(.35,.35)" fill="#e63329" style="mix-blend-mode:multiply"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g><g fill="#1446d8" style="mix-blend-mode:multiply"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g></svg>
+    KERYKON OS
+  </div>
+  <nav class="navlinks"><a href="https://github.com/rezuca/kerykon/issues">Issues</a><a href="https://github.com/rezuca/kerykon">GitHub</a></nav>
+</header>
+<main class="os">
+  <section class="win" data-win="home">
+    <div class="wbar"><span>KERYKON.PRINT — Overview</span><span class="wdots"><i></i><i></i><i></i></span></div>
+    <div class="wbody hero">
+      <div>
+        <span class="tag">Termux · Linux · macOS · Windows · $5 VPS</span>
+        <h1><span class="ov-b">Better Than Any</span><br><span class="ov-r">Open-Source Agent.</span></h1>
+        <p class="lead">One dependency (<code>httpx</code>). Built in pure Python for Android phones and lean servers with SQLite FTS5 memory, 44 tools, 102+ cached skills, subagents, and MCP.</p>
+        <div class="metrics">
+          <div class="m"><b>1</b><span>Dep</span></div>
+          <div class="m"><b>44</b><span>Tools</span></div>
+          <div class="m"><b>102+</b><span>Skills</span></div>
+          <div class="m"><b>0ms</b><span>Cache</span></div>
+        </div>
+        <div class="cta">
+          <a class="btn" href="https://github.com/rezuca/kerykon">Get on GitHub</a>
+          <a class="btn2" href="#install" onclick="showWin('install')">Install CLI</a>
+        </div>
+      </div>
+      <div class="proof"><img src="https://raw.githubusercontent.com/rezuca/kerykon/main/assets/demo.png?v=2" alt="Kerykon CLI" /></div>
     </div>
-    <div class="links"><a href="#specs">Specs</a><a href="#install">Install</a><a href="https://github.com/rezuca/kerykon/issues">Issues</a><a href="https://github.com/rezuca/kerykon">GitHub</a></div>
-  </nav>
-  <section class="hero">
-    <div>
-      <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
-        <svg viewBox="0 0 7.4 6.4" width="52" height="45" style="display:block;overflow:visible"><g transform="translate(.35,.35)" fill="#e078ff"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g><g fill="#5b7cff"><rect x="1" y="0" width="1" height="6"/><rect x="5" y="0" width="1" height="6"/><rect x="2" y="1" width="3" height="1"/><rect x="3" y="2" width="1" height="1"/><rect x="0" y="3" width="7" height="1"/><rect x="2" y="4" width="3" height="1"/></g></svg>
-        <span class="stamp">Termux · Linux · macOS · Windows · $5 VPS</span>
-      </div>
-      <h1>Better Than Any<br><span class="grad">Open-Source Agent.</span></h1>
-      <p class="lead">One dependency (<code>httpx</code>). Built in pure Python for Android phones and lean servers with 44 tools, 102+ cached skills, SQLite FTS5 memory, subagents, and MCP.</p>
-      <div class="pills">
-        <span class="pill"><i class="pdot"></i>1 Dependency</span>
-        <span class="pill"><i class="pdot"></i>44 Tools · 102+ Skills</span>
-        <span class="pill"><i class="pdot"></i>5-Layer Cost Cut</span>
-        <span class="pill"><i class="pdot"></i>24/7 Bot + MCP</span>
-      </div>
-      <div class="cta">
-        <a class="btn" href="https://github.com/rezuca/kerykon">Get on GitHub</a>
-        <a class="btn2" href="#install">Install Guide</a>
-      </div>
-    </div>
-    <div class="poster"><img src="https://raw.githubusercontent.com/rezuca/kerykon/main/assets/demo.png?v=2" alt="Kerykon CLI" /></div>
   </section>
-  <section class="specs" id="specs">
-    <div class="cell"><span class="num">● VAULT</span><h3>Multi-Tier Memory</h3><p>Editable <code>SOUL.md</code>, <code>USER.md</code>, and <code>MEMORY.md</code> backed by a deduplicated SQLite WAL + FTS5 BM25 archive.</p></div>
-    <div class="cell"><span class="num">● COST</span><h3>5-Layer Token Cut</h3><p>Dynamic tool pruning, lazy top-8 skill loading, 20B subagents, 0-token local cache, and auto-compaction.</p></div>
-    <div class="cell"><span class="num">● OPS</span><h3>Human-Gated</h3><p>24/7 Telegram bot, WhatsApp bridge, and background routines—outgoing replies wait in <code>/drafts</code> until <code>/approve</code>.</p></div>
-    <div class="cell"><span class="num">● MCP</span><h3>Model Freedom</h3><p>Run Groq, OpenRouter, or local <code>llama.cpp</code> with 429 fallback, or plug into Claude Code &amp; Codex via <code>kerykon mcp</code>.</p></div>
-  </section>
-  <section class="install" id="install">
-    <h2>Install Anywhere</h2>
-    <div class="tabs">
-      <button class="tab on" data-k="termux">Termux</button>
-      <button class="tab" data-k="unix">Linux / macOS</button>
-      <button class="tab" data-k="win">Windows</button>
-      <button class="tab" data-k="vps">$5 VPS</button>
-      <button class="tab" data-k="mcp">MCP</button>
+  <section class="win" data-win="specs">
+    <div class="wbar"><span>VAULT.SPEC — Architecture</span><span class="wdots"><i></i><i></i><i></i></span></div>
+    <div class="wbody grid2">
+      <div class="card"><small>Vault</small><h3>Multi-Tier Memory</h3><p>Editable <code>SOUL.md</code>, <code>USER.md</code>, and <code>MEMORY.md</code> backed by a deduplicated SQLite WAL + FTS5 BM25 archive.</p></div>
+      <div class="card"><small>Efficiency</small><h3>5-Layer Cost Cut</h3><p>Dynamic tool pruning, lazy top-8 skills, 20B worker subagents, 0-token local cache, and auto-compaction.</p></div>
+      <div class="card"><small>Control</small><h3>Human-Gated Ops</h3><p>24/7 Telegram bot, WhatsApp bridge, and background routines—outgoing replies wait in <code>/drafts</code> until <code>/approve</code>.</p></div>
+      <div class="card"><small>Interop</small><h3>MCP &amp; Model Freedom</h3><p>Run Groq, OpenRouter, or local <code>llama.cpp</code> with 429 fallback, or connect to Claude Code &amp; Codex via <code>kerykon mcp</code>.</p></div>
     </div>
-    <div class="term">
-      <div class="term-top"><span id="lbl">Termux</span><button class="copy" id="cp" type="button">Copy</button></div>
-      <pre class="cmd" id="cmd"></pre>
+  </section>
+  <section class="win" id="install" data-win="install">
+    <div class="wbar"><span>INSTALL.SH — Setup Terminal</span><span class="wdots"><i></i><i></i><i></i></span></div>
+    <div class="wbody">
+      <div class="tabs">
+        <button class="tab on" data-k="termux">Termux</button>
+        <button class="tab" data-k="unix">Linux / macOS</button>
+        <button class="tab" data-k="win">Windows</button>
+        <button class="tab" data-k="vps">$5 VPS</button>
+        <button class="tab" data-k="mcp">MCP</button>
+      </div>
+      <div class="term">
+        <div class="ttop"><span id="lbl">Termux</span><button class="copy" id="cp" type="button">Copy</button></div>
+        <pre class="cmd" id="cmd"></pre>
+      </div>
     </div>
   </section>
   <footer>
-    <span>Rezuca · Rishad Alam · MIT</span>
+    <span>Rezuca Press · Rishad Alam · MIT</span>
     <span><a href="https://instagram.com/rezucai">@rezucai</a> · <a href="https://youtube.com/@kerykon">@kerykon</a> · <a href="mailto:support.zenx@gmail.com">support.zenx@gmail.com</a></span>
   </footer>
+</main>
+<div class="dock" role="navigation" aria-label="OS Windows">
+  <button class="on" onclick="showWin('all',this)">All</button>
+  <button onclick="showWin('home',this)">Overview</button>
+  <button onclick="showWin('specs',this)">Specs</button>
+  <button onclick="showWin('install',this)">Install</button>
 </div>
 <script>
-const N=["01","44","102+","20B","120B","0ms","FTS5","0xFF","429","WAL","99.9%","MCP"];
-const nw=document.getElementById("nums");
-N.forEach((v,i)=>{const s=document.createElement("span");s.textContent=v;s.style.left=(6+(i*83)%88)+"%";s.style.top=(8+(i*67)%84)+"%";s.style.animationDelay=(i*.7)+"s";nw.appendChild(s)});
 const C={termux:"pkg install python git -y\ngit clone https://github.com/rezuca/kerykon.git && cd kerykon\n./install.sh && kerykon setup && kerykon",unix:"git clone https://github.com/rezuca/kerykon.git && cd kerykon\n./install.sh && kerykon setup && kerykon",win:"git clone https://github.com/rezuca/kerykon.git; cd kerykon\n.\\install.ps1; kerykon setup; kerykon",vps:"git clone https://github.com/rezuca/kerykon.git && cd kerykon && ./install.sh\nkerykon setup\nnohup kerykon bot > ~/.kerykon/bot.log 2>&1 &",mcp:"claude mcp add kerykon -- kerykon mcp\ncodex mcp add kerykon -- kerykon mcp"};
-const el=document.getElementById("cmd"),lbl=document.getElementById("lbl"),cp=document.getElementById("cp");
-el.textContent=C.termux;
+const el=document.getElementById("cmd"),lbl=document.getElementById("lbl"),cp=document.getElementById("cp");el.textContent=C.termux;
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));b.classList.add("on");lbl.textContent=b.textContent;el.textContent=C[b.dataset.k];cp.textContent="Copy"});
 cp.onclick=()=>{const t=el.textContent;if(navigator.clipboard){navigator.clipboard.writeText(t).catch(()=>{})}else{const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}cp.textContent="Copied!";setTimeout(()=>cp.textContent="Copy",1600)};
+function showWin(k,btn){document.querySelectorAll(".dock button").forEach(b=>b.classList.remove("on"));if(btn)btn.classList.add("on");document.querySelectorAll(".win").forEach(w=>w.classList.toggle("hidden",k!=="all"&&w.dataset.win!==k))}
+const cv=document.getElementById("riso-bg"),cx=cv.getContext("2d");
+function draw(){cv.width=innerWidth;cv.height=innerHeight;cx.clearRect(0,0,cv.width,cv.height);
+  for(let y=12;y<cv.height;y+=28)for(let x=12;x<cv.width;x+=28){cx.fillStyle=(x+y)%56===0?"rgba(20,70,216,.14)":"rgba(230,51,41,.11)";cx.beginPath();cx.arc(x,y,1.4,0,6.28);cx.fill()}
+  cx.strokeStyle="rgba(20,20,22,.12)";cx.lineWidth=1;[[36,78],[cv.width-36,78],[36,cv.height-40],[cv.width-36,cv.height-40]].forEach(([x,y])=>{cx.beginPath();cx.moveTo(x-8,y);cx.lineTo(x+8,y);cx.moveTo(x,y-8);cx.lineTo(x,y+8);cx.stroke()})}
+draw();addEventListener("resize",draw);
 </script>
 </body>
 </html>
