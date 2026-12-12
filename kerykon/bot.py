@@ -20,7 +20,7 @@ async def _run_bot():
     if not tok:
         print("Set BOT_TOKEN in ~/.kerykon/.env first.")
         return
-    seed_workspace()
+    seed_workspace(Path.home() / ".kerykon")
     api = f"https://api.telegram.org/bot{tok}"
     offset = 0
     print("Kerykon Telegram bot online. Press Ctrl+C to stop.")
