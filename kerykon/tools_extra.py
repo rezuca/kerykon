@@ -56,7 +56,7 @@ async def run_extra_tool(name, args, db, home: Path, client: httpx.AsyncClient):
         return f"Exported {len(rows)} facts to {p}."
     if name == "list_skills":
         f = args["filter"].lower()
-        return ", ".join(sorted(p.stem for p in (home / "skills").glob("*.md") if f in p.stem.lower())[:30]) or "None."
+        return (lambda ns: f"Total {len(ns)} skills: " + (", ".join(ns) or "None."))(sorted(p.stem for p in (home / "skills").glob("*.md") if f in p.stem.lower()))
     if name == "list_drafts":
         rows = db.execute("SELECT id,platform,recipient,body FROM drafts WHERE status=?", (args["status"] or "pending",)).fetchall()
         return "\n".join(f"#{i} [{p}->{r}] {b}" for i, p, r, b in rows) or "No drafts."
