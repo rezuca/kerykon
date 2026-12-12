@@ -1,6 +1,8 @@
 import base64, csv, datetime, hashlib, json, math, os, platform, re, secrets, socket, subprocess
 from pathlib import Path
 import httpx
+import shutil, tempfile
+from kerykon.subagent import run_parallel
 from kerykon.vault import forget, recall
 
 def _t(name, desc, props):
@@ -38,6 +40,8 @@ EXTRA_TOOLS = [
     _t("remove_routine", "Delete a scheduled routine by ID", {"id": {"type": "integer"}}),
     _t("count_lines", "Count lines, words, and chars in a file", {"path": {"type": "string"}}),
     _t("ping_host", "Test TCP reachability to host:port", {"host": {"type": "string"}, "port": {"type": "integer"}}),
+    _t("parallel_tasks", "Run up to 5 subtasks concurrently using parallel worker subagents", {"tasks_pipe": {"type": "string"}}),
+    _t("run_sandbox", "Execute Python or shell code in Docker (if available) or isolated temp dir", {"lang": {"type": "string"}, "code": {"type": "string"}}),
 ]
 
 async def run_extra_tool(name, args, db, home: Path, client: httpx.AsyncClient):
@@ -136,4 +140,17 @@ async def run_extra_tool(name, args, db, home: Path, client: httpx.AsyncClient):
     if name == "ping_host":
         with socket.create_connection((args["host"], int(args["port"])), timeout=4):
             return f"Reachable: {args['host']}:{args['port']}"
+    if name == "parallel_tasks":
+        return await run_parallel(args["tasks_pipe"].split("|"), client, db, home)
+    if name == "run_sandbox":
+        lang, code = args["lang"].lower(), args["code"]
+        with tempfile.TemporaryDirectory() as td:
+            if shutil.which("docker"):
+                img = "python:3.12-slim" if "py" in lang else "alpine:3.20"
+                cmd = ["docker", "run", "--rm", "--network=none", "-m", "256m", img,
+                       "python3" if "py" in lang else "sh", "-c", code]
+            else:
+                cmd = ["python3" if "py" in lang else "sh", "-c", code]
+            p = subprocess.run(cmd, cwd=td, capture_output=True, text=True, timeout=15)
+            return ((p.stdout + p.stderr).strip()[:3000]) or "(no output)"
     return "Unknown extra tool."

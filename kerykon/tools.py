@@ -15,7 +15,7 @@ CORE_TOOLS = [
     _t("save_entity", "Store a person, client, or project profile in the vault",
        {"name": {"type": "string"}, "kind": {"type": "string"}, "details": {"type": "string"}}),
     _t("recall_vault", "Search all saved facts, entities, and past history via FTS5", {"query": {"type": "string"}}),
-    _t("delegate_task", "Delegate a research, summary, or draft subtask to a fast worker subagent", {"task": {"type": "string"}}),
+    _t("delegate_task", "parallel_tasks", "Delegate a research, summary, or draft subtask to a fast worker subagent", {"task": {"type": "string"}}),
     _t("read_skill", "Load full instructions for a skill by name", {"name": {"type": "string"}}),
     _t("save_skill", "Create or update a reusable markdown skill", {"name": {"type": "string"}, "content": {"type": "string"}}),
     _t("fetch_unread", "Fetch unread social/messaging inbox items", {"platform": {"type": "string"}}),
@@ -24,7 +24,7 @@ CORE_TOOLS = [
     _t("read_file", "Read a local file (first 4000 chars)", {"path": {"type": "string"}}),
     _t("write_file", "Write text to a local file", {"path": {"type": "string"}, "content": {"type": "string"}}),
     _t("web_fetch", "Fetch text from an HTTP/HTTPS URL", {"url": {"type": "string"}}),
-    _t("run_shell", "Run a safe local shell command", {"cmd": {"type": "string"}}),
+    _t("run_shell", "run_sandbox", "Run a safe local shell command", {"cmd": {"type": "string"}}),
     _t("add_routine", "Schedule a recurring background prompt",
        {"name": {"type": "string"}, "every_min": {"type": "integer"}, "prompt": {"type": "string"}}),
     _t("list_routines", "List active scheduled routines", {"filter": {"type": "string"}}),
@@ -37,14 +37,14 @@ def pick_tools(prompt: str):
     keep = {"remember_fact", "recall_vault", "read_skill"}
     if any(w in p for w in ("forget", "delete fact", "list fact", "export vault")): keep |= {"forget_fact", "list_facts", "export_vault"}
     if any(w in p for w in ("person", "client", "project", "contact", "profile")): keep.add("save_entity")
-    if any(w in p for w in ("delegate", "research", "compare", "analyze", "summarize", "subagent", "plan")): keep.add("delegate_task")
+    if any(w in p for w in ("delegate", "research", "compare", "analyze", "summarize", "subagent", "plan")): keep.add("delegate_task", "parallel_tasks")
     if any(w in p for w in ("inbox", "unread", "brief", "triage", "reply", "whatsapp", "telegram", "draft")): keep |= {"fetch_unread", "queue_reply", "list_drafts"}
     if any(w in p for w in ("file", "code", "edit", "read", "write", "patch", "folder", "dir", "search", "csv", "line", "delete", ".py", ".md")):
         keep |= {"read_file", "write_file", "append_file", "patch_file", "list_dir", "search_files", "file_info", "count_lines", "csv_summary", "delete_file"}
     if any(w in p for w in ("http", "url", "web", "site", "fetch", "api", "dns", "link", "ping", "port")):
         keep |= {"web_fetch", "http_json", "check_url", "dns_lookup", "extract_links", "ping_host"}
     if any(w in p for w in ("git", "repo", "commit", "diff", "status")): keep |= {"git_status", "git_diff", "git_commit"}
-    if any(w in p for w in ("run", "shell", "termux", "cmd", "ls", "python", "sys", "env", "cpu")): keep |= {"run_shell", "sys_info", "env_get"}
+    if any(w in p for w in ("run", "shell", "termux", "cmd", "ls", "python", "sys", "env", "cpu")): keep |= {"run_shell", "run_sandbox", "sys_info", "env_get"}
     if any(w in p for w in ("calc", "math", "json", "hash", "sha256", "md5", "base64", "password", "time", "date")):
         keep |= {"calc", "json_parse", "hash_text", "base64_conv", "gen_password", "now_time"}
     if any(w in p for w in ("skill", "learn", "save skill")): keep |= {"save_skill", "list_skills"}
@@ -59,7 +59,7 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
         save_entity(db, args["name"], args["kind"], args["details"])
         return f"Saved entity {args['name']} ({args['kind']})."
     if name == "recall_vault": return recall(db, args["query"])
-    if name == "delegate_task": return await run_subagent(args["task"], client, db, home)
+    if name == "delegate_task", "parallel_tasks": return await run_subagent(args["task"], client, db, home)
     if name == "read_skill":
         p = home / "skills" / f"{args['name'].replace('.md','')}.md"
         return p.read_text(encoding="utf-8")[:3000] if p.exists() else "Skill not found."
@@ -82,7 +82,7 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
     if name == "web_fetch":
         r = await client.get(args["url"], follow_redirects=True, timeout=15)
         txt = r.text[:3500]; archive(db, "web", txt, args["url"]); return txt
-    if name == "run_shell":
+    if name == "run_shell", "run_sandbox":
         cmd = args["cmd"]
         if any(bad in cmd for bad in ("rm -rf /", "mkfs", ":(){")): return "Blocked unsafe command."
         p = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=20)

@@ -3,7 +3,7 @@ from pathlib import Path
 import httpx
 from kerykon.skills import seed_workspace
 from kerykon.social import SocialHub
-from kerykon.subagent import auto_compact, auto_learn_skill, run_subagent
+from kerykon.subagent import auto_compact, auto_learn_skill, run_parallel, run_subagent
 from kerykon.tools import TOOLS, pick_tools, run_tool
 from kerykon.tui import B, D, R, Spinner, grad_text, pick_skills, render_banner, render_status
 from kerykon.vault import (
@@ -99,7 +99,7 @@ async def _scheduler(client):
         for rid, name, every_min, pr, last_run in DB.execute("SELECT id,name,every_min,prompt,last_run FROM routines").fetchall():
             if now - (last_run or 0) >= every_min * 60:
                 DB.execute("UPDATE routines SET last_run=? WHERE id=?", (now, rid)); DB.commit()
-                try: await run_subagent(f"Routine [{name}]: {pr}", client, DB, HOME)
+                try: await run_parallel, run_subagent(f"Routine [{name}]: {pr}", client, DB, HOME)
                 except Exception: pass
 
 async def run_cli():
@@ -122,8 +122,11 @@ async def run_cli():
                 if q == "/compact":
                     ok = await auto_compact(DB, client, threshold=4)
                     print(("Compacted old turns into Vault." if ok else "History already compact.") + "\n"); continue
+                if q.startswith("/parallel "):
+                    async with Spinner("parallel workers"): res = await run_parallel(q[10:].split("|"), client, DB, HOME)
+                    print(f"\n{res}\n"); continue
                 if q.startswith("/delegate "):
-                    async with Spinner("subagent"): res = await run_subagent(q[10:], client, DB, HOME)
+                    async with Spinner("subagent"): res = await run_parallel, run_subagent(q[10:], client, DB, HOME)
                     print(f"\n{res}\n"); continue
                 if q == "/routines":
                     rows = DB.execute("SELECT id,name,every_min,prompt FROM routines").fetchall()

@@ -1,3 +1,4 @@
+import asyncio
 import os, time
 from pathlib import Path
 import httpx
@@ -66,3 +67,9 @@ async def auto_learn_skill(prompt: str, trace: str, client: httpx.AsyncClient, d
     slug = "".join(c for c in parts[0].lower().replace(" ", "_") if c.isalnum() or c == "_")[:28]
     if slug and len(parts) == 3:
         (skills_dir / f"auto_{slug}.md").write_text(f"# {parts[1].strip()}\n{parts[2].strip()}\n", encoding="utf-8")
+
+async def run_parallel(tasks: list[str], client: httpx.AsyncClient, db, home: Path) -> str:
+    clean = [t.strip() for t in tasks if t.strip()][:5]
+    if not clean: return "No tasks provided."
+    res = await asyncio.gather(*(run_subagent(t, client, db, home) for t in clean), return_exceptions=True)
+    return "\n\n".join(f"### Worker {i+1}: {t[:40]}\n{r}" for i, (t, r) in enumerate(zip(clean, res)))

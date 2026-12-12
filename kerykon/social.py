@@ -1,50 +1,34 @@
 import os
-from pathlib import Path
 import httpx
 
-HOME = Path.home() / ".kerykon"
-
 class SocialHub:
-    def __init__(self, http: httpx.AsyncClient | None = None):
-        self.http = http or httpx.AsyncClient(timeout=20.0)
-        self._tg = None
-
-    async def _tg_client(self):
-        if self._tg is None:
-            from telethon import TelegramClient
-            self._tg = TelegramClient(str(HOME / "tg_session"), int(os.environ["TG_API_ID"]), os.environ["TG_API_HASH"])
-            await self._tg.start()
-        return self._tg
-
-    async def fetch_unread(self, platform="all"):
-        out = []
-        if platform in ("all", "telegram") and os.getenv("TG_API_ID") and os.getenv("TG_API_HASH"):
-            try:
-                c = await self._tg_client()
-                async for d in c.iter_dialogs(limit=20):
-                    if d.unread_count > 0 and d.message:
-                        out.append({"platform": "telegram", "from": d.name or str(d.id), "text": d.message.message or "[media]"})
-            except ImportError:
-                out.append({"platform": "telegram", "error": "Run: pip install telethon"})
-        url = os.getenv("SOCIAL_WEBHOOK_URL", "")
-        if url and platform != "telegram":
-            r = await self.http.get(f"{url.rstrip('/')}/unread", params={"platform": platform})
-            r.raise_for_status()
-            out.extend(r.json())
-        if not out and not os.getenv("TG_API_ID") and not url:
-            return [
-                {"platform": "telegram", "from": "Alex", "text": "Build review tomorrow at 5pm?"},
-                {"platform": "whatsapp", "from": "Maya", "text": "Hey, how much for a custom landing page?"},
-            ]
-        return out
-
-    async def send(self, platform, to_user, text):
-        if platform == "telegram" and os.getenv("TG_API_ID") and os.getenv("TG_API_HASH"):
-            c = await self._tg_client()
-            await c.send_message(to_user, text)
-            return f"Sent on Telegram to {to_user}"
-        url = os.getenv("SOCIAL_WEBHOOK_URL", "")
+    async def fetch_unread(self, platform: str = "all"):
+        url = os.getenv("SOCIAL_WEBHOOK_URL", "").strip()
         if url:
-            await self.http.post(f"{url.rstrip('/')}/send", json={"platform": platform, "to": to_user, "text": text})
-            return f"Sent on {platform} to {to_user}"
-        return f"[DEMO] Sent on {platform} to {to_user}: {text}"
+            try:
+                async with httpx.AsyncClient(timeout=8) as c:
+                    r = await c.get(f"{url.rstrip('/')}/unread", params={"platform": platform})
+                    if r.status_code == 200: return r.json()
+            except Exception:
+                pass
+        return [{"platform": platform, "from": "system", "text": "No live bridge unread items (set BOT_TOKEN or SOCIAL_WEBHOOK_URL)."}]
+
+    async def send_reply(self, platform: str, recipient: str, body: str) -> str:
+        p = (platform or "").lower()
+        async with httpx.AsyncClient(timeout=12) as c:
+            if p == "telegram" and os.getenv("BOT_TOKEN"):
+                chat_id = recipient if recipient.lstrip("-").isdigit() else os.getenv("ADMIN_CHAT_ID", "")
+                r = await c.post(f"https://api.telegram.org/bot{os.getenv('BOT_TOKEN')}/sendMessage",
+                                 json={"chat_id": chat_id, "text": body})
+                return "Sent via Telegram" if r.status_code == 200 else f"Telegram err {r.status_code}"
+            if p == "discord" and os.getenv("DISCORD_WEBHOOK_URL"):
+                r = await c.post(os.getenv("DISCORD_WEBHOOK_URL"), json={"content": f"**To {recipient}:** {body}"})
+                return "Sent via Discord" if r.status_code in (200, 204) else f"Discord err {r.status_code}"
+            if p == "slack" and os.getenv("SLACK_WEBHOOK_URL"):
+                r = await c.post(os.getenv("SLACK_WEBHOOK_URL"), json={"text": f"*To {recipient}:* {body}"})
+                return "Sent via Slack" if r.status_code == 200 else f"Slack err {r.status_code}"
+            if os.getenv("SOCIAL_WEBHOOK_URL"):
+                r = await c.post(f"{os.getenv('SOCIAL_WEBHOOK_URL').rstrip('/')}/send",
+                                 json={"platform": platform, "to": recipient, "text": body})
+                return "Sent via Bridge" if r.status_code == 200 else f"Bridge err {r.status_code}"
+        return f"Approved locally (configure {platform.upper()} webhook/token in ~/.kerykon/.env to auto-send)."
