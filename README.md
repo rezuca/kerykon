@@ -28,7 +28,8 @@ Use any OpenAI-compatible backend — **Groq** (default), OpenRouter, local `lla
 - **Zero-Bloat Speed:** Pure Python + `httpx` with no C++ build steps; launches in milliseconds on Termux and low-RAM VPS instances.
 - **Persistent Multi-Tier Memory:** Combines `SOUL.md`, `USER.md`, and `MEMORY.md` with an unlimited SQLite `FTS5` BM25 search archive for facts, entities, web fetches, and chat history.
 - **102+ Cached Built-In Skills:** In-memory skill matcher injects only the top 8 relevant skills per turn — plus `save_skill` so Kerykon learns new workflows as you work.
-- **5-Layer Token & Cost Optimization:** Dynamic tool pruning, lazy skill injection, cheap `gpt-oss-20b` worker subagents (`/delegate`), automatic compaction (`/compact`), and 0-token local slash commands.
+- **44 Built-In Tools ([browse catalog](TOOLS.md)):** File editing, Git, HTTP/DNS checks, math, hashing, CSV, vault search, and routines — pruned dynamically per turn.
+- **5-Layer Token & Cost Optimization:** Dynamic tool pruning, lazy skill injection, cheap `gpt-oss-20b` worker subagents (`/delegate`), automatic compaction (`/compact`), 0-token local cache, and clean 1-line offline/API error recovery.
 - **24/7 Automation & Messaging:** Built-in background routine scheduler (`/routines`), Telegram control bot (`kerykon bot`), WhatsApp webhook bridge, and human-in-the-loop `/drafts` + `/approve` safety gates.
 - **MCP Native:** Plug Kerykon's memory vault and tools straight into **Claude Code** and **OpenAI Codex CLI** via `kerykon mcp`.
 
