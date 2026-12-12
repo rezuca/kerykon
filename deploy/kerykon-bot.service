@@ -1,0 +1,14 @@
+[Unit]
+Description=Kerykon 24/7 Telegram & Social Bot
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu
+ExecStart=/usr/local/bin/kerykon bot
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
