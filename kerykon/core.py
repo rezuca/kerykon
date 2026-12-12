@@ -4,7 +4,7 @@ import httpx
 from kerykon.skills import seed_workspace
 from kerykon.social import SocialHub
 from kerykon.subagent import auto_compact, auto_learn_skill, run_parallel, run_subagent
-from kerykon.tools import TOOLS, pick_tools, run_tool
+from kerykon.tools import TOOLS, pick_tools, rollback_last, run_tool
 from kerykon.tui import B, D, R, Spinner, grad_text, pick_skills, render_banner, render_status
 from kerykon.vault import (
     PERSONALITIES, archive, cost_report, forget, get_soul,
@@ -115,7 +115,8 @@ async def run_cli():
                 if not q: continue
                 if q.lower() in ("quit", "exit", "/exit", "/quit"): break
                 if q == "/help":
-                    print(f"{D}/brief /triage /delegate <task> /remember <k=v> /forget <q> /recall <q>\n/vault /entities /routines /compact /skills [f] /read <s> /drafts /approve <id> /reject <id> /cost /personality <m> /clear{R}\n"); continue
+                    print(f"{D}/brief /triage /delegate <task> /remember <k=v> /forget <q> /recall <q>\n/vault /entities /routines /compact /skills [f] /read <s> /drafts /approve <id> /reject <id> /cost /personality <m> /rollback /clear{R}\n"); continue
+                if q == "/rollback": print(rollback_last(HOME) + "\n"); continue
                 if q == "/vault":
                     s = vault_stats(DB, HOME)
                     print(f"Facts: {s['facts']} | Entities: {s['entities']} | Archive: {s['archive']} | DB: {s['kb']} KB\n"); continue

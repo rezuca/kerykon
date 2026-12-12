@@ -1,3 +1,31 @@
+import json as _json, time as _time
+def _save_ckpt(home: Path, target: Path):
+    if not home or not target.exists() or not target.is_file():
+        return
+    d = home / "checkpoints"
+    d.mkdir(parents=True, exist_ok=True)
+    bak = d / f"{int(_time.time()*1000)}_{target.name}"
+    bak.write_bytes(target.read_bytes())
+    hp = d / "history.json"
+    hist = _json.loads(hp.read_text(encoding="utf-8")) if hp.exists() else []
+    hist.append({"target": str(target.resolve()), "backup": str(bak)})
+    hp.write_text(_json.dumps(hist[-20:]), encoding="utf-8")
+
+def rollback_last(home: Path) -> str:
+    hp = home / "checkpoints" / "history.json"
+    if not hp.exists():
+        return "No checkpoints to roll back."
+    hist = _json.loads(hp.read_text(encoding="utf-8"))
+    if not hist:
+        return "No checkpoints to roll back."
+    item = hist.pop()
+    hp.write_text(_json.dumps(hist), encoding="utf-8")
+    bak, tgt = Path(item["backup"]), Path(item["target"])
+    if not bak.exists():
+        return "Checkpoint backup missing."
+    tgt.write_bytes(bak.read_bytes())
+    return f"Rolled back {tgt}"
+
 import json, subprocess
 from pathlib import Path
 import httpx
@@ -65,6 +93,7 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
         return p.read_text(encoding="utf-8")[:3000] if p.exists() else "Skill not found."
     if name == "save_skill":
         p = home / "skills" / f"{args['name'].replace('.md','')}.md"
+        _save_ckpt(home, p)
         p.write_text(args["content"], encoding="utf-8"); return f"Saved skill {p.stem}."
     if name == "fetch_unread":
         items = await hub.fetch_unread(args["platform"]) if hasattr(hub, "fetch_unread") else []
@@ -78,6 +107,7 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
         return p.read_text(encoding="utf-8", errors="ignore")[:4000] if p.exists() else "File not found."
     if name == "write_file":
         p = Path(args["path"]).expanduser(); p.parent.mkdir(parents=True, exist_ok=True)
+        _save_ckpt(home, p)
         p.write_text(args["content"], encoding="utf-8"); return f"Wrote {len(args['content'])} chars to {p}."
     if name == "web_fetch":
         r = await client.get(args["url"], follow_redirects=True, timeout=15)
