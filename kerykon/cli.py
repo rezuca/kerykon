@@ -20,7 +20,23 @@ def doctor():
     skills = list((HOME / "skills").glob("*.md")) if (HOME / "skills").exists() else []
     print(f"- Skills loaded: {len(skills)}")
 
+def _install_clean_errors():
+    import threading
+    def _hook(etype, value, tb):
+        if issubclass(etype, KeyboardInterrupt):
+            print("\nStopped.")
+            return
+        try:
+            from kerykon.core import _friendly_err
+            msg = _friendly_err(value)
+        except Exception:
+            msg = str(value) or etype.__name__
+        print(f"\nError: {msg}")
+    sys.excepthook = _hook
+    threading.excepthook = lambda a: _hook(a.exc_type, a.exc_value, a.exc_traceback)
+
 def main():
+    _install_clean_errors()
     try:
         _main()
     except (KeyboardInterrupt, asyncio.CancelledError):
