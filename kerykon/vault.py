@@ -123,7 +123,14 @@ def cost_report(db) -> str:
         lines.append(f"{m}: {calls} calls | {tin:,} in / {tout:,} out (~${usd:.4f})")
     return "\n".join(lines)
 
+_NO_CACHE = ("my ", " my", "me ", " me", "i ", "i'm", "i've", "remember", "forget", "usual", "favorite", "order", "send", "book", "skill", "vault", "draft", "approve", "who is", "who am", "what do", "today", "now", "time", "date")
+
+def _skip_cache(prompt: str) -> bool:
+    t = f" {prompt.strip().lower()} "
+    return any(k in t for k in _NO_CACHE)
+
 def get_cached(db, prompt: str, ttl: int = 86400):
+    if _skip_cache(prompt): return None
     h = hashlib.sha256(prompt.strip().lower().encode()).hexdigest()
     row = db.execute("SELECT answer, ts FROM reply_cache WHERE h=?", (h,)).fetchone()
     if row and (time.time() - row[1]) < ttl:
@@ -131,6 +138,7 @@ def get_cached(db, prompt: str, ttl: int = 86400):
     return None
 
 def set_cached(db, prompt: str, answer: str):
+    if _skip_cache(prompt): return
     if len(answer) < 10 or len(prompt) > 240: return
     h = hashlib.sha256(prompt.strip().lower().encode()).hexdigest()
     db.execute("INSERT OR REPLACE INTO reply_cache(h,answer,ts) VALUES(?,?,?)", (h, answer, time.time()))
