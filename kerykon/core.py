@@ -67,7 +67,7 @@ async def ask(prompt: str, mode: str = "default", client=None):
             data, used_model = await _llm(client, msgs, tools, model_pick)
             u = data.get("usage", {}); tin += u.get("prompt_tokens", 0); tout += u.get("completion_tokens", 0)
             log_tokens(DB, used_model, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
-            msg = data["choices"][0]["message"]; tcalls = msg.get("tool_calls") or []
+            msg = (data["choices"][0] if data.get("choices") else (_ for _ in ()).throw(RuntimeError(f"Empty model response: {str(data)[:200]}")))["message"]; tcalls = msg.get("tool_calls") or []
             if not tcalls:
                 ans = (msg.get("content") or "").strip()
                 DB.execute("INSERT INTO history(role,content,ts) VALUES('user',?,?),('assistant',?,?)", (prompt, time.time(), ans, time.time()))

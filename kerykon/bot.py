@@ -1,3 +1,4 @@
+from kerykon.heal import record_crash
 import asyncio, os
 from pathlib import Path
 import httpx
