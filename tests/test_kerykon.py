@@ -37,3 +37,15 @@ class TestKerykon(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSelfHeal(unittest.TestCase):
+    def test_self_heal_import_and_healthy(self):
+        import kerykon.heal as heal
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            heal.HOME = Path(td)
+            heal.CRASH_LOG = heal.HOME / "crash.log"
+            heal.HEAL_STATE = heal.HOME / "heal_state.json"
+            self.assertIn("healthy", heal.attempt_heal(lambda _: "{}"))
