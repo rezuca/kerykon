@@ -32,7 +32,7 @@ def _friendly_err(e: Exception) -> str:
         if code == 404: return "Model or endpoint not found (404) — check LLM_MODEL in ~/.kerykon/.env."
         if code == 429: return "Rate limit hit (429) — wait a few seconds and retry."
         return f"API error ({code}) — try again shortly."
-    return str(e).splitlines()[0][:140]
+    return (str(e).splitlines() or [type(e).__name__])[0][:140]
 
 async def _llm(client, msgs, tools, model):
     key = (os.getenv("GROQ_API_KEY") or os.getenv("CLOUD_API_KEY") or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
