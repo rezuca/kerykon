@@ -1,15 +1,18 @@
 from pathlib import Path
 import json as _json, time as _time
 def _save_ckpt(home: Path, target: Path):
-    if not home or not target.exists() or not target.is_file():
+    if not home or (target.exists() and not target.is_file()):
         return
     d = home / "checkpoints"
     d.mkdir(parents=True, exist_ok=True)
-    bak = d / f"{int(_time.time()*1000)}_{target.name}"
-    bak.write_bytes(target.read_bytes())
+    bak_val = None
+    if target.exists():
+        bak = d / f"{int(_time.time()*1000)}_{target.name}"
+        bak.write_bytes(target.read_bytes())
+        bak_val = str(bak)
     hp = d / "history.json"
     hist = _json.loads(hp.read_text(encoding="utf-8")) if hp.exists() else []
-    hist.append({"target": str(target.resolve()), "backup": str(bak)})
+    hist.append({"target": str(target.resolve()), "backup": bak_val})
     hp.write_text(_json.dumps(hist[-20:]), encoding="utf-8")
 
 def rollback_last(home: Path) -> str:
@@ -21,7 +24,11 @@ def rollback_last(home: Path) -> str:
         return "No checkpoints to roll back."
     item = hist.pop()
     hp.write_text(_json.dumps(hist), encoding="utf-8")
-    bak, tgt = Path(item["backup"]), Path(item["target"])
+    tgt = Path(item["target"])
+    if item["backup"] is None:
+        tgt.unlink(missing_ok=True)
+        return f"Removed newly created {tgt}"
+    bak = Path(item["backup"])
     if not bak.exists():
         return "Checkpoint backup missing."
     tgt.write_bytes(bak.read_bytes())
@@ -68,12 +75,12 @@ def pick_tools(prompt: str):
     if any(w in p for w in ("person", "client", "project", "contact", "profile")): keep.add("save_entity")
     if any(w in p for w in ("delegate", "research", "compare", "analyze", "summarize", "subagent", "plan")): keep.add("delegate_task", "parallel_tasks")
     if any(w in p for w in ("inbox", "unread", "brief", "triage", "reply", "whatsapp", "telegram", "draft")): keep |= {"fetch_unread", "queue_reply", "list_drafts"}
-    if any(w in p for w in ("file", "code", "edit", "read", "write", "patch", "folder", "dir", "search", "csv", "line", "delete", ".py", ".md")):
+    if any(w in p for w in ("file", "code", "edit", "read", "write", "patch", "folder", "dir", "search", "csv", "line", "delete", ".py", ".md", "save", "create", "summary", "note", ".txt", ".json", ".html", ".log", "~/")):
         keep |= {"read_file", "write_file", "append_file", "patch_file", "list_dir", "search_files", "file_info", "count_lines", "csv_summary", "delete_file"}
     if any(w in p for w in ("http", "url", "web", "site", "fetch", "api", "dns", "link", "ping", "port")):
         keep |= {"web_fetch", "http_json", "check_url", "dns_lookup", "extract_links", "ping_host"}
     if any(w in p for w in ("git", "repo", "commit", "diff", "status")): keep |= {"git_status", "git_diff", "git_commit"}
-    if any(w in p for w in ("run", "shell", "termux", "cmd", "ls", "python", "sys", "env", "cpu")): keep |= {"run_shell", "run_sandbox", "sys_info", "env_get"}
+    if any(w in p for w in ("run", "shell", "termux", "cmd", "ls", "python", "sys", "env", "cpu", "disk", "du", "df", "usage", "space", "size", "check", "bash", "pip", "pkg", "~/")): keep |= {"run_shell", "run_sandbox", "sys_info", "env_get"}
     if any(w in p for w in ("calc", "math", "json", "hash", "sha256", "md5", "base64", "password", "time", "date")):
         keep |= {"calc", "json_parse", "hash_text", "base64_conv", "gen_password", "now_time"}
     if any(w in p for w in ("skill", "learn", "save skill")): keep |= {"save_skill", "list_skills"}
