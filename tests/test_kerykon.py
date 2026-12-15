@@ -4,7 +4,7 @@ import kerykon.cli, kerykon.core, kerykon.bot, kerykon.tools, kerykon.vault, ker
 
 class TestKerykon(unittest.TestCase):
     def test_tools_count(self):
-        self.assertEqual(len(kerykon.tools.TOOLS), 46)
+        self.assertEqual(len(kerykon.tools.TOOLS), 47)
 
     def test_reply_cache_skips_personal(self):
         db = sqlite3.connect(":memory:")
