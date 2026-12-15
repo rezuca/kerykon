@@ -1,4 +1,4 @@
-"""Simple, friendly onboarding wizard for Kerykon."""
+"""OpenClaw-complete, mobile-friendly TUI onboarding wizard for Kerykon."""
 from __future__ import annotations
 
 import os
@@ -108,7 +108,10 @@ def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
                 if desc and len(lbl) + len(desc) + 5 <= max_w:
                     line += f" {DIM}· {desc}{RESET}"
                 buf.append(line)
-            buf.append(f"{RAIL}  {DIM}↑/↓ or 1-{len(options)} · Enter{RESET}")
+            if len(options) <= 9:
+                buf.append(f"{RAIL}  {DIM}↑/↓ or 1-{len(options)} · Enter{RESET}")
+            else:
+                buf.append(f"{RAIL}  {DIM}↑/↓ · Enter{RESET}")
             drawn = len(buf)
             sys.stdout.write("\n".join(buf) + "\n")
             sys.stdout.flush()
@@ -118,7 +121,7 @@ def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
                 idx = (idx - 1) % len(options)
             elif k == "DOWN":
                 idx = (idx + 1) % len(options)
-            elif k.isdigit() and 1 <= int(k) <= len(options):
+            elif k.isdigit() and 1 <= int(k) <= min(9, len(options)):
                 idx = int(k) - 1
                 k = "ENTER"
             if k == "ENTER":
@@ -164,72 +167,165 @@ def run_onboard() -> int:
     print()
     print(render_mascot())
     print()
-    print(f"  {BLUE}{BOLD}Kerykon{RESET} {DIM}· Quick Setup{RESET}")
+    print(f"  {BLUE}{BOLD}Kerykon{RESET} {DIM}v1.0.0 · Onboarding{RESET}")
+    print(f"{RAIL}")
+    for line in _wrap("Recommended: enable Pairing & Safe Mode for untrusted chats and keep ~/.kerykon/.env private."):
+        print(f"{RAIL}  {DIM}{line}{RESET}")
     print(f"{RAIL}")
 
     env = _load_env()
 
-    # Step 1: AI Provider + Key
-    providers = [
-        ("Groq", "Fast & free", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b"),
-        ("OpenAI", "GPT-4o", "https://api.openai.com/v1/chat/completions", "gpt-4o"),
-        ("OpenRouter", "Claude / Gemini / GPT", "https://openrouter.ai/api/v1/chat/completions", "anthropic/claude-sonnet-4"),
-        ("Ollama", "Local on device", "http://127.0.0.1:11434/v1/chat/completions", "qwen2.5:7b"),
-    ]
-    if env.get("CLOUD_API_KEY"):
-        providers.append(("Keep current", env.get("CLOUD_MODEL", "saved"), "", ""))
-
-    p_idx = pick("1. Choose your AI provider", [(p[0], p[1]) for p in providers], default=len(providers) - 1 if env.get("CLOUD_API_KEY") else 0)
-    if providers[p_idx][2]:
-        name, _, url, model = providers[p_idx]
-        env["CLOUD_LLM_URL"] = url
-        env["CLOUD_MODEL"] = env.get("CLOUD_MODEL") or model
-        if name != "Ollama":
-            key = ask_text(f"Paste your {name} API key", default=env.get("CLOUD_API_KEY", ""), secret=True)
-            if key:
-                env["CLOUD_API_KEY"] = key
-
-    # Step 2: Optional Telegram
-    tg = pick(
-        "2. Connect Telegram bot? (optional)",
+    mode = select_mode = pick(
+        "Onboarding mode",
         [
-            ("Yes, add token", "Control Kerykon from Telegram"),
-            ("Skip for now", "Use terminal or Web UI"),
-        ],
-        default=1,
-    )
-    if tg == 0:
-        tok = ask_text("Paste @BotFather token", default=env.get("BOT_TOKEN", ""), secret=True)
-        if tok:
-            env["BOT_TOKEN"] = tok
-
-    if not env.get("KERYKON_GATEWAY_TOKEN"):
-        env["KERYKON_GATEWAY_TOKEN"] = secrets.token_hex(16)
-
-    _save_env(env)
-    sys.stdout.write(f"{BRIGHT}◐{RESET}  Saving...")
-    sys.stdout.flush()
-    time.sleep(0.2)
-    sys.stdout.write(f"\r{GREEN}◇{RESET}  {BOLD}All set!{RESET} {DIM}Saved to ~/.kerykon/.env{RESET}\n{RAIL}\n")
-
-    # Step 3: Start
-    go = pick(
-        "3. Start Kerykon now?",
-        [
-            ("Open Chat", "Interactive terminal"),
-            ("Open Web UI", "Browser on :18789"),
-            ("Exit", "Run 'kerykon' later"),
+            ("QuickStart", "Fast essentials"),
+            ("Manual", "Configure every option"),
         ],
         default=0,
     )
 
-    print(f"{BRIGHT}└  Enjoy Kerykon!{RESET}\n")
-    if go == 0:
+    # Model / Auth Provider
+    providers = [
+        ("Groq", "Fast free tier", "https://api.groq.com/openai/v1/chat/completions", [
+            ("openai/gpt-oss-120b", "Default smart"),
+            ("llama-3.3-70b-versatile", "Fast general"),
+            ("openai/gpt-oss-20b", "Ultra-light"),
+            ("Enter manually", ""),
+        ]),
+        ("OpenAI", "GPT-4o / 4.1", "https://api.openai.com/v1/chat/completions", [
+            ("gpt-4o", "Flagship"),
+            ("gpt-4.1-mini", "Fast"),
+            ("o3-mini", "Reasoning"),
+            ("Enter manually", ""),
+        ]),
+        ("Anthropic", "Claude via OpenRouter", "https://openrouter.ai/api/v1/chat/completions", [
+            ("anthropic/claude-sonnet-4", "Recommended"),
+            ("anthropic/claude-3.7-sonnet", "Balanced"),
+            ("Enter manually", ""),
+        ]),
+        ("Google Gemini", "Gemini 2.5 via OpenRouter", "https://openrouter.ai/api/v1/chat/completions", [
+            ("google/gemini-2.5-flash", "Fast"),
+            ("google/gemini-2.5-pro", "Pro"),
+            ("Enter manually", ""),
+        ]),
+        ("OpenRouter", "Multi-provider", "https://openrouter.ai/api/v1/chat/completions", [
+            ("openai/gpt-4o-mini", "Low cost"),
+            ("deepseek/deepseek-chat", "DeepSeek"),
+            ("Enter manually", ""),
+        ]),
+        ("Ollama / Local", "Local OpenAI-compatible", "http://127.0.0.1:11434/v1/chat/completions", [
+            ("qwen2.5:7b", "Local default"),
+            ("llama3.2:3b", "Mobile light"),
+            ("Enter manually", ""),
+        ]),
+        ("Skip for now", "Keep current config", "", []),
+    ]
+
+    p_idx = pick("Model / auth provider", [(p[0], p[1]) for p in providers], default=6 if (mode == 0 and env.get("CLOUD_API_KEY")) else 0)
+    if p_idx < 6:
+        p_name, _, p_url, models = providers[p_idx]
+        if p_idx == 5:
+            p_url = ask_text("Endpoint URL", default=env.get("CLOUD_LLM_URL", p_url))
+        env["CLOUD_LLM_URL"] = p_url
+        if p_idx != 5:
+            key = ask_text(f"Enter {p_name} API key", default=env.get("CLOUD_API_KEY", ""), secret=True)
+            if key:
+                env["CLOUD_API_KEY"] = key
+        m_idx = pick("Default model", models, default=0)
+        if models[m_idx][0] == "Enter manually":
+            env["CLOUD_MODEL"] = ask_text("Model ID", default=env.get("CLOUD_MODEL", models[0][0]))
+        else:
+            env["CLOUD_MODEL"] = models[m_idx][0]
+
+    # Channels (all OpenClaw-equivalent channels)
+    ch_idx = pick(
+        "Select channel",
+        [
+            ("Telegram (Bot API)", "Mobile-friendly"),
+            ("WhatsApp (Meta / QR)", "Graph API or Baileys"),
+            ("Discord (Bot API)", "Gateway v10"),
+            ("Slack (Socket Mode)", "App + Bot token"),
+            ("Signal (signal-cli)", "Local bridge"),
+            ("iMessage (macOS)", "AppleScript bridge"),
+            ("Skip for now", "CLI & Web UI only"),
+        ],
+        default=0,
+    )
+
+    if ch_idx == 0:
+        print(f"{RAIL}  {DIM}1) Open @BotFather in Telegram -> /newbot{RESET}")
+        print(f"{RAIL}  {DIM}2) Copy the HTTP API token{RESET}\n{RAIL}")
+        bt = ask_text("Enter Telegram bot token", default=env.get("BOT_TOKEN", ""), secret=True)
+        if bt:
+            env["BOT_TOKEN"] = bt
+        aid = ask_text("Telegram Admin Chat ID (optional)", default=env.get("ADMIN_CHAT_ID", ""))
+        if aid:
+            env["ADMIN_CHAT_ID"] = aid
+    elif ch_idx == 1:
+        wt = ask_text("WhatsApp Graph Token (or Enter for QR bridge)", default=env.get("WHATSAPP_TOKEN", ""), secret=True)
+        if wt:
+            env["WHATSAPP_TOKEN"] = wt
+            pid = ask_text("WhatsApp Phone Number ID", default=env.get("WHATSAPP_PHONE_ID", ""))
+            if pid:
+                env["WHATSAPP_PHONE_ID"] = pid
+    elif ch_idx == 2:
+        dt = ask_text("Discord Bot Token", default=env.get("DISCORD_BOT_TOKEN", ""), secret=True)
+        if dt:
+            env["DISCORD_BOT_TOKEN"] = dt
+    elif ch_idx == 3:
+        sb = ask_text("Slack Bot Token (xoxb-...)", default=env.get("SLACK_BOT_TOKEN", ""), secret=True)
+        sa = ask_text("Slack App Token (xapp-...)", default=env.get("SLACK_APP_TOKEN", ""), secret=True)
+        if sb:
+            env["SLACK_BOT_TOKEN"] = sb
+        if sa:
+            env["SLACK_APP_TOKEN"] = sa
+    elif ch_idx == 4:
+        sn = ask_text("Signal phone number (+...)", default=env.get("SIGNAL_NUMBER", ""))
+        if sn:
+            env["SIGNAL_NUMBER"] = sn
+
+    # Skills & Security (exposed in Manual, auto-configured in QuickStart)
+    if not env.get("KERYKON_GATEWAY_TOKEN"):
+        env["KERYKON_GATEWAY_TOKEN"] = secrets.token_hex(16)
+
+    if mode == 1:
+        sk = pick("Configure skills & tools?", [("Enable all built-in (47 tools)", "Recommended"), ("Keep current", "")], default=0)
+        if sk == 0:
+            env["KERYKON_AUTO_SKILLS"] = "1"
+        sec = pick("Security & pairing", [("Pairing + Safe Mode", "Recommended"), ("Standard", "Local defaults")], default=0)
+        if sec == 0:
+            env["KERYKON_PAIRING"] = "1"
+            env["KERYKON_SAFE_MODE"] = "1"
+        port = ask_text("Gateway port", default=env.get("KERYKON_PORT", "18789"))
+        env["KERYKON_PORT"] = port or "18789"
+
+    _save_env(env)
+    sys.stdout.write(f"{BRIGHT}◐{RESET}  Saving config...")
+    sys.stdout.flush()
+    time.sleep(0.2)
+    sys.stdout.write(f"\r{GREEN}◇{RESET}  {BOLD}Config saved{RESET} {DIM}-> ~/.kerykon/.env{RESET}\n")
+    print(f"{RAIL}  {DIM}Gateway token: {env['KERYKON_GATEWAY_TOKEN'][:8]}...{RESET}\n{RAIL}")
+
+    hatch = pick(
+        "How do you want to hatch your bot?",
+        [
+            ("Hatch in TUI", "recommended — interactive chat"),
+            ("Open the Web UI", f"starts Gateway on :{env.get('KERYKON_PORT', '18789')}"),
+            ("Do this later", "exit to shell"),
+        ],
+        default=0,
+    )
+
+    print(f"{BRIGHT}└  Ready!{RESET}\n")
+    if hatch == 0:
         from kerykon import cli as _cli
         sys.argv = ["kerykon"]
         _cli.main()
-    elif go == 1:
-        print(f"  Web UI -> {BRIGHT}http://127.0.0.1:18789/ui?token={env['KERYKON_GATEWAY_TOKEN']}{RESET}\n")
+    elif hatch == 1:
+        p = env.get("KERYKON_PORT", "18789")
+        print(f"  Web UI -> {BRIGHT}http://127.0.0.1:{p}/ui?token={env['KERYKON_GATEWAY_TOKEN']}{RESET}\n")
         from kerykon import gateway as _gw
-        _gw.serve()
+        _gw.serve(port=int(p))
+    else:
+        print(f"  Run {BRIGHT}kerykon{RESET}, {BRIGHT}kerykon gateway{RESET}, or {BRIGHT}kerykon doctor{RESET}.\n")
     return 0
