@@ -177,3 +177,19 @@ MIT — see [LICENSE](LICENSE). Built by **Rishad Alam ([rezuca](https://github.
 ## Always-On Gateway & Control UI
 
 Run `kerykon gateway` and open `http://127.0.0.1:18789/ui` for the Web Control UI, `@coder`/`@ops`/`@researcher` routing, `HEARTBEAT.md` check-ins, `/approve`, and Telegram/Discord/Slack/ntfy.sh alerts.
+
+## Full Stack & Benchmarks (Tested on Android Termux)
+
+| Metric | Measured Result |
+| :--- | :--- |
+| **Core Dependencies** | `1` (`httpx`) |
+| **Cold Import / Boot** | `510 ms` |
+| **SQLite FTS5+WAL Vault** | `166` entries (`276 KB`) |
+| **Single-Agent `/ask`** | `2.03s` |
+| **Parallel `@coder+@researcher`** | `0.75s` |
+
+### Capabilities
+- **Gateway & Frosted-Glass PWA (`/ui`):** Real-time SSE token streaming, voice mic input, searchable SQLite chat history, remote `/approve`, `HEARTBEAT.md` editor, and `.env` Config modal.
+- **Multi-Agent Routing:** `@coder`, `@ops`, `@researcher`, `@a+@b`, and `@all` parallel fan-out.
+- **Channels:** Two-way Telegram, Discord (Gateway v10), Slack (Socket Mode), WhatsApp (Meta Cloud & QR bridge), Signal (`signal-cli`), macOS iMessage, and `ntfy.sh`.
+- **Skills, Models & Safety:** `kerykon skill add/import/search`, `kerykon migrate` (OpenClaw/Hermes), `kerykon model` switcher, `browse_page`, `/rollback` file undo, pairing mode, `bwrap` sandbox, and 24/7 `Dockerfile`.
