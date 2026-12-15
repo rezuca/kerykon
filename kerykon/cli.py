@@ -67,6 +67,29 @@ def _main():
     if cmd == "mcp":
         from kerykon.mcp_server import run_mcp
         run_mcp(); return
+    if cmd == "discord":
+        from kerykon.discord_bot import run_discord_bot
+        asyncio.run(run_discord_bot()); return
+    if cmd == "skill":
+        from kerykon.core import SKILLS
+        SKILLS.mkdir(parents=True, exist_ok=True)
+        sub = sys.argv[2] if len(sys.argv) > 2 else "list"
+        if sub == "list":
+            for p in sorted(SKILLS.glob("*.md")): print(p.stem)
+        elif sub == "add" and len(sys.argv) >= 5:
+            (SKILLS / f"{sys.argv[3]}.md").write_text(sys.argv[4] + "\n", encoding="utf-8")
+            print(f"Saved skill: {sys.argv[3]}")
+        elif sub == "import" and len(sys.argv) >= 5:
+            import httpx
+            txt = httpx.get(sys.argv[4], follow_redirects=True, timeout=20).raise_for_status().text
+            (SKILLS / f"{sys.argv[3]}.md").write_text(txt, encoding="utf-8")
+            print(f"Imported skill: {sys.argv[3]}")
+        elif sub == "rm" and len(sys.argv) >= 4:
+            (SKILLS / f"{sys.argv[3]}.md").unlink(missing_ok=True)
+            print(f"Removed skill: {sys.argv[3]}")
+        else:
+            print("Usage: kerykon skill [list | add <name> <text> | import <name> <url> | rm <name>]")
+        return
     if cmd == "gateway":
         from kerykon.gateway import run_gateway
         asyncio.run(run_gateway()); return

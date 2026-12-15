@@ -9,6 +9,7 @@ import httpx
 from kerykon.core import (
     DB,
     HOME,
+    SKILLS,
     HUB,
     FALLBACK_MODEL,
     CLOUD_URL,
@@ -50,9 +51,10 @@ textarea{flex:1;resize:none;background:var(--bg);color:var(--tx);border:1px soli
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}
 .sheet{background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:14px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
 </style></head><body>
-<header><div class="row"><div><span class="dot" id="dot"></span> <b>KERYKON</b> <span id="st" style="font-size:12px;color:var(--m)">...</span></div><div style="display:flex;gap:5px"><button class="btn" onclick="openHb()">Heartbeat</button><button class="btn" onclick="setTok()">Token</button><button class="btn" onclick="clr()">Clear</button></div></div><div class="pills" id="pills"></div></header>
+<header><div class="row"><div><span class="dot" id="dot"></span> <b>KERYKON</b> <span id="st" style="font-size:12px;color:var(--m)">...</span></div><div style="display:flex;gap:5px"><button class="btn" onclick="openSk()">Skills</button><button class="btn" onclick="openHb()">Heartbeat</button><button class="btn" onclick="setTok()">Token</button><button class="btn" onclick="clr()">Clear</button></div></div><div class="pills" id="pills"></div></header>
 <main id="chat"><div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div></main>
 <footer><textarea id="inp" rows="1" placeholder="Ask Kerykon..."></textarea><button class="send" id="sb" onclick="send()">Send</button></footer>
+<div class="modal" id="sk"><div class="sheet"><div class="row"><b>Custom Skills</b><button class="btn" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:90px;overflow:auto;font-size:12px;color:var(--m)"></div><input id="skn" placeholder="skill_name" style="padding:7px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px"><input id="sku" placeholder="Optional: raw SKILL.md URL to import" style="padding:7px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px"><textarea id="skc" rows="4" placeholder="Or paste Markdown skill instructions..."></textarea><button class="send" style="padding:8px" onclick="saveSk()">Save / Import Skill</button></div></div>
 <div class="modal" id="hb"><div class="sheet"><div class="row"><b>HEARTBEAT.md</b><button class="btn" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="send" style="padding:8px" onclick="saveHb()">Save</button></div></div>
 <script>
 let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
@@ -64,6 +66,8 @@ function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.
 function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
 async function ref(){try{const h=await(await fetch('/health')).json();dot.classList.add('on');st.textContent=`${h.vault.facts} facts · ${h.vault.kb} KB`;pills.innerHTML=['',...(h.agents||[])].map(a=>`<button class="pill ${a===ag?'on':''}" onclick="ag='${a}';ref()">${a?'@'+a:'default'}</button>`).join('');const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="btn" style="background:var(--ok)" onclick="act(${x.id},'approve')">OK</button> <button class="btn" style="background:var(--bad)" onclick="act(${x.id},'reject')">No</button></span></div>`).join('');}}catch{dot.classList.remove('on');st.textContent='offline';}}
 async function act(id,action){await fetch('/approve',{method:'POST',headers:hdr(),body:JSON.stringify({id,action})});ref();}
+async function openSk(){sk.classList.add("open");const r=await fetch("/skills",{headers:hdr()});skl.textContent=r.ok?(await r.json()).skills.join(", "):"Unauthorized";}
+async function saveSk(){const r=await fetch("/skills",{method:"POST",headers:hdr(),body:JSON.stringify({name:skn.value,url:sku.value,content:skc.value})});if(r.ok){skn.value=sku.value=skc.value="";openSk();}}
 async function openHb(){hb.classList.add('open');const r=await fetch('/heartbeat',{headers:hdr()});hbt.value=r.ok?(await r.json()).content:'Unauthorized';}
 async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),body:JSON.stringify({content:hbt.value})});hb.classList.remove('open');}
 async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
@@ -252,6 +256,21 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
 
         if method == "GET" and path == "/drafts":
             _http_reply(writer, 200, json.dumps({"drafts": _get_drafts()}))
+        elif method == "GET" and path == "/skills":
+            SKILLS.mkdir(parents=True, exist_ok=True)
+            _http_reply(writer, 200, json.dumps({"skills": sorted(p.stem for p in SKILLS.glob("*.md"))}))
+        elif method == "POST" and path == "/skills":
+            d = json.loads(body or "{}")
+            nm = "".join(c for c in str(d.get("name", "")) if c.isalnum() or c in "-_").strip()
+            if not nm: _http_reply(writer, 400, json.dumps({"error": "Invalid skill name"}))
+            elif d.get("action") == "delete":
+                (SKILLS / f"{nm}.md").unlink(missing_ok=True); _http_reply(writer, 200, json.dumps({"ok": True}))
+            else:
+                txt = str(d.get("content", ""))
+                if d.get("url"):
+                    r = await client.get(str(d["url"]), follow_redirects=True, timeout=20); r.raise_for_status(); txt = r.text
+                (SKILLS / f"{nm}.md").write_text(txt, encoding="utf-8")
+                _http_reply(writer, 200, json.dumps({"ok": True, "name": nm}))
         elif method == "GET" and path == "/heartbeat":
             hb = HOME / "HEARTBEAT.md"
             _http_reply(writer, 200, json.dumps({"content": hb.read_text(encoding="utf-8") if hb.exists() else ""}))
@@ -299,6 +318,9 @@ async def run_gateway() -> None:
             asyncio.create_task(_scheduler(client)),
             asyncio.create_task(_heartbeat_loop(client)),
         ]
+        if os.getenv("DISCORD_BOT_TOKEN", "").strip():
+            from kerykon.discord_bot import run_discord_bot
+            tasks.append(asyncio.create_task(run_discord_bot()))
         if os.getenv("TELEGRAM_BOT_TOKEN", "").strip():
             try:
                 from kerykon.bot import run_bot
