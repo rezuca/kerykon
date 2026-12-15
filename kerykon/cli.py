@@ -142,6 +142,12 @@ def _main():
             webbrowser.open("http://127.0.0.1:18789/ui")
             while True: time.sleep(60)
         return
+    if cmd == "signal":
+        from kerykon.bridges import run_signal
+        asyncio.run(run_signal()); return
+    if cmd == "imessage":
+        from kerykon.bridges import run_imessage
+        asyncio.run(run_imessage()); return
     if cmd == "gateway":
         from kerykon.gateway import run_gateway
         asyncio.run(run_gateway()); return
