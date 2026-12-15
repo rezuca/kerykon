@@ -39,3 +39,9 @@ def approve_pair(code: str) -> str | None:
 
 def safe_mode() -> bool:
     return os.getenv("KERYKON_SAFE_MODE", "").strip() == "1"
+
+import shutil
+def sandbox_cmd(cmd: str) -> str:
+    if safe_mode() and shutil.which("bwrap"):
+        return f"bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --unshare-all sh -c {cmd!r}"
+    return cmd

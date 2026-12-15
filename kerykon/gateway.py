@@ -17,7 +17,7 @@ from kerykon.core import (
     _scheduler,
     vault_stats,
 )
-from kerykon.subagent import run_subagent
+from kerykon.subagent import run_parallel, run_subagent
 
 _LOCKS: dict[str, asyncio.Lock] = {}
 
@@ -248,7 +248,16 @@ async def _heartbeat_loop(client: httpx.AsyncClient) -> None:
 async def _run_prompt(prompt: str, agent: str, session: str, client: httpx.AsyncClient) -> dict:
     if not agent and prompt.startswith("@"):
         head, _, rest = prompt[1:].partition(" ")
-        if head in _list_agents() and rest.strip():
+        avail = set(_list_agents())
+        if head == "all" and rest.strip():
+            reply = await run_parallel(sorted(avail), rest.strip(), client, DB, HOME)
+            return {"reply": reply, "agent": "all", "session": session}
+        if "+" in head and rest.strip():
+            picks = [x for x in head.split("+") if x in avail]
+            if picks:
+                reply = await run_parallel(picks, rest.strip(), client, DB, HOME)
+                return {"reply": reply, "agent": "+".join(picks), "session": session}
+        if head in avail and rest.strip():
             agent, prompt = head, rest.strip()
 
     lock = _LOCKS.setdefault(session, asyncio.Lock())

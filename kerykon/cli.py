@@ -102,6 +102,30 @@ def _main():
         from kerykon.security import approve_pair
         res = approve_pair(sys.argv[2])
         print(f"Approved: {res}" if res else "Invalid or expired pairing code"); return
+    if cmd == "model":
+        from kerykon.core import HOME
+        urls = {"groq": "https://api.groq.com/openai/v1/chat/completions", "openrouter": "https://openrouter.ai/api/v1/chat/completions", "openai": "https://api.openai.com/v1/chat/completions", "gemini": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "ollama": "http://127.0.0.1:11434/v1/chat/completions"}
+        if len(sys.argv) < 3 or sys.argv[2] == "list":
+            print("Providers:", ", ".join(urls), "\nUsage: kerykon model <provider>/<model_name>")
+            return
+        prov, _, mod = sys.argv[2].partition("/")
+        ef = HOME / ".env"; lines = ef.read_text(encoding="utf-8").splitlines() if ef.exists() else []
+        kv = dict(l.split("=", 1) for l in lines if "=" in l)
+        if prov in urls: kv["CLOUD_LLM_URL"] = f'"{urls[prov]}"'
+        kv["CLOUD_MODEL"] = f'"{mod or prov}"'
+        ef.write_text("\n".join(f"{k}={v}" for k, v in kv.items()) + "\n", encoding="utf-8")
+        print(f"Model set to {mod or prov} ({prov})"); return
+    if cmd == "migrate" and len(sys.argv) >= 3:
+        import shutil
+        from kerykon.core import HOME, SKILLS
+        src = Path(sys.argv[2]).expanduser(); n = 0
+        for f in src.rglob("*.md"):
+            if f.name in ("SOUL.md", "AGENTS.md"):
+                (HOME / "agents" / f.name.lower()).write_text(f.read_text(encoding="utf-8"), encoding="utf-8"); n += 1
+            elif "skill" in str(f).lower():
+                SKILLS.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(f, SKILLS / (f.parent.name + ".md" if f.name == "SKILL.md" else f.name)); n += 1
+        print(f"Migrated {n} files into {HOME}"); return
     if cmd == "gateway":
         from kerykon.gateway import run_gateway
         asyncio.run(run_gateway()); return
