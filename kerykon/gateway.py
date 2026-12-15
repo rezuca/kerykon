@@ -12,6 +12,7 @@ from kerykon.core import (
     HOME,
     SKILLS,
     HUB,
+    CLOUD_MODEL,
     FALLBACK_MODEL,
     CLOUD_URL,
     ask,
@@ -69,6 +70,7 @@ footer{position:fixed;left:0;right:0;bottom:0;padding:8px 16px 16px;background:t
 .comp{max-width:760px;margin:0 auto;min-height:48px;background:var(--glass);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--bd);border-radius:24px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.07);transition:border-color .18s,box-shadow .18s}.comp:focus-within{border-color:rgba(10,10,10,.35);box-shadow:0 10px 36px rgba(0,0,0,.1)}
 textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:400 15px/22px var(--sans);height:22px;margin:0;padding:0;max-height:132px;display:block}
 textarea::placeholder{color:var(--m)}
+.mic{width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--m);cursor:pointer;display:grid;place-items:center;flex-shrink:0;transition:color .15s,transform .12s}.mic:hover{color:var(--ink)}.mic.on{color:var(--ink);transform:scale(1.12)}
 .send{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px/1 var(--sans);cursor:pointer;flex-shrink:0;display:grid;place-items:center;align-self:flex-end;transition:transform .12s,opacity .15s}.send:hover{opacity:.85}.send:active{transform:scale(.92)}
 .modal{position:fixed;inset:0;background:rgba(10,10,10,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
 .sheet{background:rgba(255,255,255,.88);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--bd);border-radius:18px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.12);animation:up .22s var(--ease)}
@@ -100,7 +102,7 @@ textarea::placeholder{color:var(--m)}
 </main>
 <footer>
   <div class="agbar" id="agbar"></div>
-  <div class="comp"><textarea id="inp" rows="1" placeholder="Message Kerykon..."></textarea><button class="send" id="sb" onclick="send()">↑</button></div>
+  <div class="comp"><textarea id="inp" rows="1" placeholder="Message Kerykon..."></textarea><button class="mic" id="micBtn" onclick="toggleMic()" title="Voice"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button><button class="send" id="sb" onclick="send()">↑</button></div>
 </footer>
 <div class="modal" id="menu"><div class="sheet"><div class="shead"><b>Settings & Tools</b><button class="nb" onclick="menu.classList.remove('open')">Close</button></div><button class="chip" onclick="menu.classList.remove('open');openSk()">Custom Skills</button><button class="chip" onclick="menu.classList.remove('open');openHb()">HEARTBEAT.md</button><button class="chip" onclick="menu.classList.remove('open');openCfg()">Edit .env Config</button><button class="chip" onclick="menu.classList.remove('open');setTok()">Set Bearer Token</button></div></div>
 <div class="modal" id="hm"><div class="sheet"><div class="shead"><b>Chat History</b><button class="nb" onclick="hm.classList.remove('open')">Close</button></div><input id="hq" placeholder="Filter history..." oninput="renderHist()"><div class="hlist" id="hl"></div><button class="pbtn" onclick="restoreAll()">Restore All into Chat</button></div></div>
@@ -126,7 +128,10 @@ async function openCfg(){cfg.classList.add('open');const r=await fetch('/config'
 async function saveCfg(){const r=await fetch('/config',{method:'POST',headers:hdr(),body:JSON.stringify({content:cfgt.value})});if(r.ok)cfg.classList.remove('open');}
 async function openHb(){hb.classList.add('open');const r=await fetch('/heartbeat',{headers:hdr()});hbt.value=r.ok?(await r.json()).content:'Unauthorized';}
 async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),body:JSON.stringify({content:hbt.value})});hb.classList.remove('open');}
-async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';inp.style.height='22px';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);const ty=document.createElement('div');ty.className='msg b';ty.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';chat.appendChild(ty);chat.scrollTop=chat.scrollHeight;try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();ty.remove();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{ty.remove();add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+if(!SR)micBtn.style.display='none';
+function toggleMic(){if(!SR)return;if(rec){rec.stop();return;}rec=new SR();rec.lang='en-US';micBtn.classList.add('on');rec.onresult=e=>{inp.value=e.results[0][0].transcript;inp.dispatchEvent(new Event('input'));};rec.onend=()=>{micBtn.classList.remove('on');rec=null;if(inp.value.trim())send();};rec.start();}
+async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';inp.style.height='22px';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);const ty=document.createElement('div');ty.className='msg b';ty.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';chat.appendChild(ty);chat.scrollTop=chat.scrollHeight;try{const r=await fetch('/stream',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})});if(!r.ok)throw new Error(r.status);const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='',meta='',el=null;while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const ln of lines){if(ln.startsWith('data: ')){try{const j=JSON.parse(ln.slice(6));if(j.delta){if(!el){ty.remove();el=document.createElement('div');el.className='msg b';chat.appendChild(el);}full+=j.delta;el.innerHTML=md(full);chat.scrollTop=chat.scrollHeight;}if(j.meta)meta=j.meta;}catch{}}}}if(el){if(meta)el.innerHTML+=`<div class="meta">${esc(meta)}</div>`;hist.push({r:'b',t:full,m:meta});localStorage.k_chat=JSON.stringify(hist.slice(-40));}else{ty.remove();add({r:'b',t:'(empty)'},true);}}catch{ty.remove();add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
 inp.addEventListener('input',()=>{inp.style.height='22px';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();inp.focus();}});
@@ -384,6 +389,35 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
                 _http_reply(writer, 400, json.dumps({"error": "Provide id and action (approve|reject)"}))
             else:
                 _http_reply(writer, 200, json.dumps(_update_draft(did, action)))
+        elif method == "POST" and path == "/stream":
+            data = json.loads(body or "{}")
+            prompt = (data.get("prompt") or "").strip()
+            ag = str(data.get("agent", "")).strip()
+            if not prompt:
+                _http_reply(writer, 400, json.dumps({"error": "Missing prompt"}))
+                return
+            writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            hints = ("file", "shell", "run ", "vault", "remember", "recall", "http", "browse", "skill", "rollback", "draft", "disk", "git ")
+            if ag or prompt.startswith("@") or any(k in prompt.lower() for k in hints):
+                res = await _run_prompt(prompt, ag, str(data.get("session", "web-ui")), client)
+                meta = "@" + res["agent"] if res.get("agent") else f"{res.get('sec', '?')}s · {res.get('tokens_in', 0)}→{res.get('tokens_out', 0)}"
+                writer.write(f"data: {json.dumps({'delta': res.get('reply', ''), 'meta': meta})}\n\n".encode())
+            else:
+                key = (os.getenv("CLOUD_API_KEY") or os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY") or "").strip()
+                t0 = time.time()
+                async with client.stream("POST", CLOUD_URL, headers={"Authorization": f"Bearer {key}"}, json={"model": CLOUD_MODEL, "messages": [{"role": "user", "content": prompt}], "stream": True}, timeout=45) as resp:
+                    async for ln in resp.aiter_lines():
+                        if ln.startswith("data: ") and ln[6:] != "[DONE]":
+                            try:
+                                d = json.loads(ln[6:])["choices"][0]["delta"].get("content", "")
+                                if d:
+                                    writer.write(f"data: {json.dumps({'delta': d})}\n\n".encode())
+                                    await writer.drain()
+                            except Exception: pass
+                writer.write(f"data: {json.dumps({'done': True, 'meta': f'{time.time()-t0:.2f}s · stream'})}\n\n".encode())
+            await writer.drain()
+            return
         elif method == "POST" and (path == "/ask" or path.startswith("/webhook/")):
             data = json.loads(body or "{}")
             wa_from = ""
