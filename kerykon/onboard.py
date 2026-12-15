@@ -39,8 +39,8 @@ DIM = "\033[90m"
 GREEN = "\033[38;2;80;220;140m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
-RAIL = f"{DIM}│{RESET}"
-FOOT = f"{DIM}└{RESET}"
+RAIL = f"\033[38;2;130;86;255m│{RESET}"
+FOOT = f"\033[38;2;130;86;255m└{RESET}"
 
 
 def render_mascot(indent: str = "  ") -> str:
@@ -92,7 +92,7 @@ def confirm(title: str, default: bool = True) -> bool:
     try:
         while True:
             if drawn: sys.stdout.write(f"\033[{drawn}A\033[J")
-            buf = [f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{t}{RESET}" for i, t in enumerate(t_lines)]
+            buf = [f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '\033[38;2;130;86;255m│'}{RESET}  {BOLD}{t}{RESET}" for i, t in enumerate(t_lines)]
             y = f"{GREEN}◉{RESET} {BOLD}Yes{RESET}" if val else f"{DIM}◦ Yes{RESET}"
             n = f"{GREEN}◉{RESET} {BOLD}No{RESET}" if not val else f"{DIM}◦ No{RESET}"
             buf += [f"{RAIL}  {y} {DIM}/{RESET} {n}", FOOT]
@@ -116,7 +116,7 @@ def multi_pick(title: str, options: list[tuple[str, str, bool]]) -> list[str]:
     try:
         while True:
             if drawn: sys.stdout.write(f"\033[{drawn}A\033[J")
-            buf = [f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{t}{RESET}" for i, t in enumerate(t_lines)]
+            buf = [f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '\033[38;2;130;86;255m│'}{RESET}  {BOLD}{t}{RESET}" for i, t in enumerate(t_lines)]
             for i, (lbl, desc, _) in enumerate(options):
                 b = f"{GREEN}◼{RESET}" if sel[i] else f"{DIM}◻{RESET}"
                 c = f"{BRIGHT}›{RESET}" if i == idx else " "
@@ -156,7 +156,7 @@ def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
                 sys.stdout.write(f"\033[{drawn}A\033[J")
             buf: list[str] = []
             for i, tl in enumerate(t_lines):
-                buf.append(f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{tl}{RESET}")
+                buf.append(f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '\033[38;2;130;86;255m│'}{RESET}  {BOLD}{tl}{RESET}")
             max_w = _width() - 8
             for i, (lbl, desc) in enumerate(options):
                 dot = f"{GREEN}◉{RESET}" if i == idx else f"{DIM}◦{RESET}"
@@ -268,7 +268,7 @@ def _ping_tg(tok: str) -> str:
 
 def ask_text(title: str, default: str = "", secret: bool = False, validator=None) -> str:
     for i, tl in enumerate(_wrap(title)):
-        print(f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{tl}{RESET}")
+        print(f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '\033[38;2;130;86;255m│'}{RESET}  {BOLD}{tl}{RESET}")
     hint = f" {DIM}[Enter = keep saved]{RESET}" if (secret and default) else (f" {DIM}[Enter = skip]{RESET}" if not default else f" {DIM}[{default}]{RESET}")
     while True:
         val = input(f"{RAIL}  {BRIGHT}›{RESET}{hint} ").strip()
@@ -431,7 +431,7 @@ def run_onboard() -> int:
 
     # Skills & Security (exposed in Manual, auto-configured in QuickStart)
     print(f"{GREEN}◇{RESET}  {BOLD}Skills status{RESET}")
-    print(f"{RAIL}  {DIM}Loaded: 103 · Tools: 47 · {platform.system().lower()}{RESET}\n{RAIL}")
+    print(f"{RAIL}  {DIM}Loaded: 103 · Tools: 51 · {platform.system().lower()}{RESET}\n{RAIL}")
     if confirm("Configure skills & security now? (recommended)", default=True):
         c = multi_pick("Enable features", [("pairing", "Channel pairing", True), ("safe-mode", "Confirm risky ops", True), ("auto-skills", "Auto-learn skills", True)])
         env["KERYKON_PAIRING"] = "1" if "pairing" in c else "0"
