@@ -18,6 +18,7 @@ from kerykon.core import (
     ask,
     _scheduler,
     vault_stats,
+    recall,
 )
 from kerykon.subagent import run_agents_parallel, run_subagent
 
@@ -115,7 +116,7 @@ const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/^#{1,3} (.+)$/gm,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
 function add(m,sv=false){hero.style.display='none';const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
-function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);chat.appendChild(hero);hero.style.display='flex';}
+let sid='web-'+Date.now();function clr(){hist=[];sid='web-'+Date.now();sb.disabled=false;localStorage.removeItem('k_chat');chat.querySelectorAll('.msg').forEach(e=>e.remove());hero.style.display='flex';inp.focus();}
 function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
 async function openHist(){hm.classList.add('open');const r=await fetch('/history',{headers:hdr()});dbHist=r.ok?(await r.json()).messages||[]:[];renderHist();}
 function renderHist(){const q=(hq.value||'').toLowerCase(),items=dbHist.filter(m=>m.t.toLowerCase().includes(q)).slice().reverse();hl.innerHTML=items.length?items.map(m=>`<div class="hitem" onclick="hm.classList.remove('open');add({r:'${m.r}',t:${JSON.stringify(m.t)}},true)"><b>${m.r==='u'?'You':'Kerykon'}:</b> ${esc(m.t.slice(0,110))}</div>`).join(''):'<div class="sub">No history found</div>';}
@@ -131,7 +132,7 @@ async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),bo
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 if(!SR)micBtn.style.display='none';
 function toggleMic(){if(!SR)return;if(rec){rec.stop();return;}rec=new SR();rec.lang='en-US';micBtn.classList.add('on');rec.onresult=e=>{inp.value=e.results[0][0].transcript;inp.dispatchEvent(new Event('input'));};rec.onend=()=>{micBtn.classList.remove('on');rec=null;if(inp.value.trim())send();};rec.start();}
-async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';inp.style.height='22px';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);const ty=document.createElement('div');ty.className='msg b';ty.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';chat.appendChild(ty);chat.scrollTop=chat.scrollHeight;try{const r=await fetch('/stream',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})});if(!r.ok)throw new Error(r.status);const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='',meta='',el=null;while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const ln of lines){if(ln.startsWith('data: ')){try{const j=JSON.parse(ln.slice(6));if(j.delta){if(!el){ty.remove();el=document.createElement('div');el.className='msg b';chat.appendChild(el);}full+=j.delta;el.innerHTML=md(full);chat.scrollTop=chat.scrollHeight;}if(j.meta)meta=j.meta;}catch{}}}}if(el){if(meta)el.innerHTML+=`<div class="meta">${esc(meta)}</div>`;hist.push({r:'b',t:full,m:meta});localStorage.k_chat=JSON.stringify(hist.slice(-40));}else{ty.remove();add({r:'b',t:'(empty)'},true);}}catch{ty.remove();add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
+async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';inp.style.height='22px';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);const ty=document.createElement('div');ty.className='msg b';ty.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';chat.appendChild(ty);chat.scrollTop=chat.scrollHeight;try{const r=await fetch('/stream',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:sid})});if(!r.ok)throw new Error(r.status);const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='',meta='',el=null;while(true){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const ln of lines){if(ln.startsWith('data: ')){try{const j=JSON.parse(ln.slice(6));if(j.delta){if(!el){ty.remove();el=document.createElement('div');el.className='msg b';chat.appendChild(el);}full+=j.delta;el.innerHTML=md(full);chat.scrollTop=chat.scrollHeight;}if(j.meta)meta=j.meta;}catch{}}}}if(el){if(meta)el.innerHTML+=`<div class="meta">${esc(meta)}</div>`;hist.push({r:'b',t:full,m:meta});localStorage.k_chat=JSON.stringify(hist.slice(-40));}else{ty.remove();add({r:'b',t:'(empty)'},true);}}catch{ty.remove();add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
 inp.addEventListener('input',()=>{inp.style.height='22px';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();inp.focus();}});
@@ -406,15 +407,23 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
             else:
                 key = (os.getenv("CLOUD_API_KEY") or os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY") or "").strip()
                 t0 = time.time()
-                async with client.stream("POST", CLOUD_URL, headers={"Authorization": f"Bearer {key}"}, json={"model": CLOUD_MODEL, "messages": [{"role": "user", "content": prompt}], "stream": True}, timeout=45) as resp:
+                ctx = recall(DB, prompt, limit=6)
+                hrows = list(reversed(DB.execute("SELECT role, content FROM history ORDER BY id DESC LIMIT 6").fetchall()))
+                msgs = [{"role": "system", "content": f"You are Kerykon, a helpful personal AI agent. Use these remembered vault facts if relevant:\n{ctx}"}]
+                msgs += [{"role": ("assistant" if r == "assistant" else "user"), "content": c} for r, c in hrows if c]
+                msgs.append({"role": "user", "content": prompt})
+                full_out = []
+                async with client.stream("POST", CLOUD_URL, headers={"Authorization": f"Bearer {key}"}, json={"model": CLOUD_MODEL, "messages": msgs, "stream": True}, timeout=45) as resp:
                     async for ln in resp.aiter_lines():
                         if ln.startswith("data: ") and ln[6:] != "[DONE]":
                             try:
                                 d = json.loads(ln[6:])["choices"][0]["delta"].get("content", "")
                                 if d:
+                                    full_out.append(d)
                                     writer.write(f"data: {json.dumps({'delta': d})}\n\n".encode())
                                     await writer.drain()
                             except Exception: pass
+                DB.execute("INSERT INTO history (role, content) VALUES (?, ?)", ("user", prompt)); DB.execute("INSERT INTO history (role, content) VALUES (?, ?)", ("assistant", "".join(full_out))); DB.commit()
                 writer.write(f"data: {json.dumps({'done': True, 'meta': f'{time.time()-t0:.2f}s · stream'})}\n\n".encode())
             await writer.drain()
             return
