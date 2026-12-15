@@ -159,3 +159,6 @@ def _main():
         asyncio.run(run_bot()); return
     from kerykon.core import main as agent_main
     asyncio.run(agent_main())
+
+if __name__ == "__main__":
+    main()
