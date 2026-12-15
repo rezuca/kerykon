@@ -51,10 +51,11 @@ textarea{flex:1;resize:none;background:var(--bg);color:var(--tx);border:1px soli
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}
 .sheet{background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:14px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
 </style></head><body>
-<header><div class="row"><div><span class="dot" id="dot"></span> <b>KERYKON</b> <span id="st" style="font-size:12px;color:var(--m)">...</span></div><div style="display:flex;gap:5px"><button class="btn" onclick="openSk()">Skills</button><button class="btn" onclick="openHb()">Heartbeat</button><button class="btn" onclick="setTok()">Token</button><button class="btn" onclick="clr()">Clear</button></div></div><div class="pills" id="pills"></div></header>
+<header><div class="row"><div><span class="dot" id="dot"></span> <b>KERYKON</b> <span id="st" style="font-size:12px;color:var(--m)">...</span></div><div style="display:flex;gap:5px"><button class="btn" onclick="openSk()">Skills</button><button class="btn" onclick="openHb()">Heartbeat</button><button class="btn" onclick="openCfg()">Config</button><button class="btn" onclick="setTok()">Token</button><button class="btn" onclick="clr()">Clear</button></div></div><div class="pills" id="pills"></div></header>
 <main id="chat"><div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div></main>
 <footer><textarea id="inp" rows="1" placeholder="Ask Kerykon..."></textarea><button class="send" id="sb" onclick="send()">Send</button></footer>
 <div class="modal" id="sk"><div class="sheet"><div class="row"><b>Custom Skills</b><button class="btn" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:90px;overflow:auto;font-size:12px;color:var(--m)"></div><input id="skn" placeholder="skill_name" style="padding:7px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px"><input id="sku" placeholder="Optional: raw SKILL.md URL to import" style="padding:7px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px"><textarea id="skc" rows="4" placeholder="Or paste Markdown skill instructions..."></textarea><button class="send" style="padding:8px" onclick="saveSk()">Save / Import Skill</button></div></div>
+<div class="modal" id="cfg"><div class="sheet"><div class="row"><b>~/.kerykon/.env</b><button class="btn" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="9" style="font:12px/1.45 var(--mono)"></textarea><button class="send" style="padding:8px" onclick="saveCfg()">Save Config</button></div></div>
 <div class="modal" id="hb"><div class="sheet"><div class="row"><b>HEARTBEAT.md</b><button class="btn" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="send" style="padding:8px" onclick="saveHb()">Save</button></div></div>
 <script>
 let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
@@ -68,6 +69,8 @@ async function ref(){try{const h=await(await fetch('/health')).json();dot.classL
 async function act(id,action){await fetch('/approve',{method:'POST',headers:hdr(),body:JSON.stringify({id,action})});ref();}
 async function openSk(){sk.classList.add("open");const r=await fetch("/skills",{headers:hdr()});skl.textContent=r.ok?(await r.json()).skills.join(", "):"Unauthorized";}
 async function saveSk(){const r=await fetch("/skills",{method:"POST",headers:hdr(),body:JSON.stringify({name:skn.value,url:sku.value,content:skc.value})});if(r.ok){skn.value=sku.value=skc.value="";openSk();}}
+async function openCfg(){cfg.classList.add("open");const r=await fetch("/config",{headers:hdr()});cfgt.value=r.ok?(await r.json()).content:"Unauthorized";}
+async function saveCfg(){const r=await fetch("/config",{method:"POST",headers:hdr(),body:JSON.stringify({content:cfgt.value})});if(r.ok)cfg.classList.remove("open");}
 async function openHb(){hb.classList.add('open');const r=await fetch('/heartbeat',{headers:hdr()});hbt.value=r.ok?(await r.json()).content:'Unauthorized';}
 async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),body:JSON.stringify({content:hbt.value})});hb.classList.remove('open');}
 async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
@@ -113,8 +116,8 @@ def _update_draft(draft_id: int, action: str) -> dict:
 
 async def _broadcast(text: str, client: httpx.AsyncClient) -> list[str]:
     sent = []
-    tg_tok = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    tg_chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    tg_tok = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+    tg_chat = (os.getenv("ADMIN_CHAT_ID") or os.getenv("TELEGRAM_CHAT_ID") or "").strip()
     if tg_tok and tg_chat:
         try:
             await client.post(
@@ -164,7 +167,7 @@ async def _heartbeat_loop(client: httpx.AsyncClient) -> None:
         checklist = hb_file.read_text(encoding="utf-8").strip()
         if not checklist:
             continue
-        key = (os.getenv("GROQ_API_KEY") or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
+        key = ((os.getenv("CLOUD_API_KEY") or os.getenv("GROQ_API_KEY")) or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or "").strip()
         if not key:
             continue
         try:
@@ -274,6 +277,17 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
                     r = await client.get(str(d["url"]), follow_redirects=True, timeout=20); r.raise_for_status(); txt = r.text
                 (SKILLS / f"{nm}.md").write_text(txt, encoding="utf-8")
                 _http_reply(writer, 200, json.dumps({"ok": True, "name": nm}))
+        elif method == "GET" and path == "/config":
+            ef = HOME / ".env"
+            _http_reply(writer, 200, json.dumps({"content": ef.read_text(encoding="utf-8") if ef.exists() else ""}))
+        elif method == "POST" and path == "/config":
+            txt = str(json.loads(body or "{}").get("content", ""))
+            (HOME / ".env").write_text(txt, encoding="utf-8")
+            for ln in txt.splitlines():
+                if "=" in ln and not ln.strip().startswith("#"):
+                    k, _, v = ln.partition("=")
+                    os.environ[k.strip()] = v.strip().strip('"').strip("'")
+            _http_reply(writer, 200, json.dumps({"ok": True}))
         elif method == "GET" and path == "/heartbeat":
             hb = HOME / "HEARTBEAT.md"
             _http_reply(writer, 200, json.dumps({"content": hb.read_text(encoding="utf-8") if hb.exists() else ""}))
@@ -327,7 +341,7 @@ async def run_gateway() -> None:
         if os.getenv("DISCORD_BOT_TOKEN", "").strip():
             from kerykon.discord_bot import run_discord_bot
             tasks.append(asyncio.create_task(run_discord_bot()))
-        if os.getenv("TELEGRAM_BOT_TOKEN", "").strip():
+        if (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip():
             try:
                 from kerykon.bot import run_bot
                 tasks.append(asyncio.create_task(run_bot()))
