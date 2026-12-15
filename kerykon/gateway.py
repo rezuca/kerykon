@@ -1,3 +1,4 @@
+from urllib.parse import parse_qs, urlparse
 import asyncio
 import hmac
 import json
@@ -108,7 +109,7 @@ textarea::placeholder{color:var(--m)}
 let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
 const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
+const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/^#{1,3} (.+)$/gm,'<b>$1</b>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
 function askQuick(t){inp.value=t;send();}
 function add(m,sv=false){hero.style.display='none';const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
 function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);chat.appendChild(hero);hero.style.display='flex';}
@@ -288,7 +289,8 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         parts = req_line.decode("utf-8", "ignore").strip().split()
         if len(parts) < 2:
             return
-        method, path = parts[0].upper(), parts[1].split("?")[0]
+        method, raw_path = parts[0].upper(), parts[1]
+        path = raw_path.split("?")[0]
 
         headers: dict[str, str] = {}
         while True:
@@ -302,7 +304,8 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         body = (await reader.readexactly(clen)).decode("utf-8", "ignore") if clen > 0 else ""
 
         if method == "GET" and path == "/webhook/whatsapp":
-            _http_reply(writer, 200, "ok", "text/plain")
+            ch = parse_qs(urlparse(raw_path).query).get("hub.challenge", ["ok"])[0]
+            _http_reply(writer, 200, ch, "text/plain")
             return
         if method == "GET" and path == "/health":
             _http_reply(writer, 200, json.dumps({"status": "ok", "agent": "kerykon", "vault": vault_stats(DB, HOME), "agents": _list_agents(), "auth": bool(os.getenv("KERYKON_GATEWAY_TOKEN", "").strip())}))
@@ -363,11 +366,20 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
                 _http_reply(writer, 200, json.dumps(_update_draft(did, action)))
         elif method == "POST" and (path == "/ask" or path.startswith("/webhook/")):
             data = json.loads(body or "{}")
-            prompt = (data.get("prompt") or data.get("text") or data.get("message") or "").strip()
+            wa_from = ""
+            if path == "/webhook/whatsapp" and "entry" in data:
+                try:
+                    m0 = data["entry"][0]["changes"][0]["value"]["messages"][0]
+                    prompt, wa_from = m0["text"]["body"].strip(), m0["from"]
+                except Exception: prompt = ""
+            else:
+                prompt = (data.get("prompt") or data.get("text") or data.get("message") or "").strip()
             if not prompt:
                 _http_reply(writer, 400, json.dumps({"error": "Missing prompt"}))
             else:
                 res = await _run_prompt(prompt, str(data.get("agent", "")).strip(), str(data.get("session", "gateway")), client)
+                if wa_from and os.getenv("WHATSAPP_TOKEN") and os.getenv("WHATSAPP_PHONE_ID"):
+                    await client.post(f"https://graph.facebook.com/v20.0/{os.getenv('WHATSAPP_PHONE_ID')}/messages", headers={"Authorization": f"Bearer {os.getenv('WHATSAPP_TOKEN')}"}, json={"messaging_product": "whatsapp", "to": wa_from, "text": {"body": res.get("reply", "")[:4000]}}, timeout=15)
                 if path.startswith("/webhook/") and data.get("broadcast"):
                     res["broadcast"] = await _broadcast(res.get("reply", ""), client)
                 _http_reply(writer, 200, json.dumps(res))
