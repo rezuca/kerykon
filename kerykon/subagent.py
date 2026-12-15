@@ -87,3 +87,8 @@ async def run_parallel(tasks: list[str], client: httpx.AsyncClient, db, home: Pa
     if not clean: return "No tasks provided."
     res = await asyncio.gather(*(run_subagent(t, client, db, home) for t in clean), return_exceptions=True)
     return "\n\n".join(f"### Worker {i+1}: {t[:40]}\n{r}" for i, (t, r) in enumerate(zip(clean, res)))
+
+
+async def run_agents_parallel(agents: list[str], task: str, client: httpx.AsyncClient, db, home: Path) -> str:
+    res = await asyncio.gather(*(run_subagent(task, client, db, home, agent=a) for a in agents), return_exceptions=True)
+    return "\n\n".join(f"### @{a}\n{r}" for a, r in zip(agents, res))
