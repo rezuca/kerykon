@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import secrets
 import shutil
 import sys
@@ -131,15 +132,79 @@ def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
         sys.stdout.flush()
 
 
-def ask_text(title: str, default: str = "", secret: bool = False) -> str:
+
+YELLOW = "[38;2;255;205;90m"
+RED = "[38;2;255;95;110m"
+
+
+def _detect_key_provider(key: str) -> str | None:
+    if key.startswith("gsk_"):
+        return "Groq"
+    if key.startswith("sk-or-"):
+        return "OpenRouter"
+    if key.startswith("sk-ant-"):
+        return "Anthropic"
+    if key.startswith("AIza"):
+        return "Google Gemini"
+    if key.startswith("sk-"):
+        return "OpenAI"
+    return None
+
+
+def _validate_api_key(provider: str, key: str) -> str | None:
+    if not key:
+        return "bro u didn't paste anything 💀 drop a key or pick Skip"
+    if len(key) < 12 or " " in key:
+        return "nah that doesn't look like a real API key fr 😭"
+    detected = _detect_key_provider(key)
+    expected = {
+        "Groq": "Groq",
+        "OpenAI": "OpenAI",
+        "OpenRouter": "OpenRouter",
+        "Anthropic": "OpenRouter",
+        "Google Gemini": "OpenRouter",
+    }.get(provider)
+    if detected and expected and detected != expected:
+        if provider in ("Anthropic", "Google Gemini") and detected == "Anthropic" and provider == "Anthropic":
+            return None
+        return f"yo that's a {detected} key, not {provider} 💀 wrong vibe, try again"
+    return None
+
+
+def _validate_tg_token(tok: str) -> str | None:
+    if not tok:
+        return None
+    if not re.match(r"^\d{6,}:[A-Za-z0-9_-]{20,}$", tok):
+        return "bestie that's not a @BotFather token 💀 needs 123456:ABC... format"
+    return None
+
+
+def _validate_port(val: str) -> str | None:
+    if not val.isdigit() or not (1 <= int(val) <= 65535):
+        return "bro ports gotta be 1-65535, not whatever that is 😭"
+    return None
+
+
+def _validate_url(val: str) -> str | None:
+    if not val.startswith(("http://", "https://")):
+        return "lowkey needs http:// or https:// at the start 💀"
+    return None
+
+def ask_text(title: str, default: str = "", secret: bool = False, validator=None) -> str:
     for i, tl in enumerate(_wrap(title)):
         print(f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{tl}{RESET}")
     hint = f" {DIM}[Enter = keep saved]{RESET}" if (secret and default) else (f" {DIM}[Enter = skip]{RESET}" if not default else f" {DIM}[{default}]{RESET}")
-    val = input(f"{RAIL}  {BRIGHT}›{RESET}{hint} ").strip()
-    final = val if val else default
-    shown = ("••••" + final[-4:]) if (secret and len(final) > 4) else (final or "Skipped")
-    print(f"{RAIL}  {DIM}{shown}{RESET}\n{RAIL}")
-    return final
+    while True:
+        val = input(f"{RAIL}  {BRIGHT}›{RESET}{hint} ").strip()
+        final = val if val else default
+        if validator:
+            err = validator(final)
+            if err:
+                print(f"{RAIL}  {YELLOW}! {err}{RESET}")
+                continue
+        shown = ("••••" + final[-4:]) if (secret and len(final) > 4) else (final or "Skipped")
+        print(f"{RAIL}  {DIM}{shown}{RESET}\n{RAIL}")
+        return final
 
 
 def _load_env() -> dict[str, str]:
@@ -221,10 +286,14 @@ def run_onboard() -> int:
     if p_idx < 6:
         p_name, _, p_url, models = providers[p_idx]
         if p_idx == 5:
-            p_url = ask_text("Endpoint URL", default=env.get("CLOUD_LLM_URL", p_url))
+            p_url = ask_text("Endpoint URL", default=env.get("CLOUD_LLM_URL", p_url), validator=_validate_url)
         env["CLOUD_LLM_URL"] = p_url
         if p_idx != 5:
-            key = ask_text(f"Enter {p_name} API key", default=env.get("CLOUD_API_KEY", ""), secret=True)
+            saved_key = env.get("CLOUD_API_KEY", "")
+            if saved_key and _validate_api_key(p_name, saved_key):
+                print(f"{RAIL}  {YELLOW}! saved key doesn't match {p_name}, paste a fresh one{RESET}")
+                saved_key = ""
+            key = ask_text(f"Enter {p_name} API key", default=saved_key, secret=True, validator=lambda k, pn=p_name: _validate_api_key(pn, k))
             if key:
                 env["CLOUD_API_KEY"] = key
         m_idx = pick("Default model", models, default=0)
@@ -251,7 +320,7 @@ def run_onboard() -> int:
     if ch_idx == 0:
         print(f"{RAIL}  {DIM}1) Open @BotFather in Telegram -> /newbot{RESET}")
         print(f"{RAIL}  {DIM}2) Copy the HTTP API token{RESET}\n{RAIL}")
-        bt = ask_text("Enter Telegram bot token", default=env.get("BOT_TOKEN", ""), secret=True)
+        bt = ask_text("Enter Telegram bot token", default=env.get("BOT_TOKEN", ""), secret=True, validator=_validate_tg_token)
         if bt:
             env["BOT_TOKEN"] = bt
         aid = ask_text("Telegram Admin Chat ID (optional)", default=env.get("ADMIN_CHAT_ID", ""))
@@ -292,7 +361,7 @@ def run_onboard() -> int:
         if sec == 0:
             env["KERYKON_PAIRING"] = "1"
             env["KERYKON_SAFE_MODE"] = "1"
-        port = ask_text("Gateway port", default=env.get("KERYKON_PORT", "18789"))
+        port = ask_text("Gateway port", default=env.get("KERYKON_PORT", "18789"), validator=_validate_port)
         env["KERYKON_PORT"] = port or "18789"
 
     _save_env(env)
