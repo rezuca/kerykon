@@ -1,34 +1,38 @@
-"""Interactive OpenClaw-style TUI onboarding wizard for Kerykon."""
+"""Friendly OpenClaw-style rail TUI onboarding wizard for Kerykon."""
 from __future__ import annotations
 
 import os
+import re
 import secrets
+import shutil
 import sys
+import textwrap
+import time
 from pathlib import Path
 
 ENV_PATH = Path.home() / ".kerykon" / ".env"
 
-# Purple CRT phosphor gradient (top bright lavender -> bottom deep CRT violet)
+# Rich CRT purple phosphor gradient (6 pixel rows: bright electric violet -> deep CRT purple)
 CRT_PURPLE = [
-    "\033[38;2;228;190;255m",
-    "\033[38;2;202;140;255m",
-    "\033[38;2;172;92;250m",
-    "\033[38;2;142;54;228m",
-    "\033[38;2;110;32;192m",
-    "\033[38;2;78;18;148m",
+    (198, 132, 255),  # row 0: bright CRT lavender
+    (176, 98, 252),   # row 1: electric violet
+    (154, 66, 240),   # row 2: core purple
+    (132, 42, 214),   # row 3: mid phosphor
+    (104, 26, 178),   # row 4: deep purple
+    (74, 14, 132),    # row 5: CRT shadow
 ]
 
-MASCOT_PIXELS = [
-    "  █   █  ",
-    " ███████ ",
-    "██ ███ ██",
-    "█████████",
-    " ███████ ",
-    " ██   ██ ",
+DEFAULT_GRID = [
+    "0100010",
+    "0111110",
+    "1101011",
+    "1111111",
+    "0111110",
+    "0100010",
 ]
 
-P_ACCENT = "\033[38;2;186;120;255m"
-P_BRIGHT = "\033[38;2;224;186;255m"
+P_ACCENT = "\033[38;2;176;98;252m"
+P_BRIGHT = "\033[38;2;214;168;255m"
 DIM = "\033[90m"
 GREEN = "\033[38;2;80;220;140m"
 BOLD = "\033[1m"
@@ -36,13 +40,64 @@ RESET = "\033[0m"
 RAIL = f"{DIM}│{RESET}"
 
 
+def _term_width() -> int:
+    return max(36, min(shutil.get_terminal_size((46, 24)).columns, 68))
+
+
+def _load_mascot_grid() -> list[str]:
+    """Read exact mascot rects from gateway.py icon.svg if available."""
+    gw = Path(__file__).with_name("gateway.py")
+    if gw.exists():
+        src = gw.read_text(encoding="utf-8", errors="ignore")
+        m = re.search(r"<svg[^>]*>.*?</svg>", src, re.DOTALL)
+        if m:
+            rects = re.findall(r'<rect[^>]*x="(\d+)"[^>]*y="(\d+)"', m.group(0))
+            if rects:
+                pts = [(int(x), int(y)) for x, y in rects]
+                xs = sorted({x for x, _ in pts})
+                ys = sorted({y for _, y in pts})
+                if len(xs) >= 5 and len(ys) >= 5:
+                    step_x = xs[1] - xs[0] if len(xs) > 1 else 1
+                    step_y = ys[1] - ys[0] if len(ys) > 1 else 1
+                    min_x, min_y = xs[0], ys[0]
+                    w = (max(xs) - min_x) // step_x + 1
+                    h = (max(ys) - min_y) // step_y + 1
+                    grid = [["0"] * w for _ in range(h)]
+                    for x, y in pts:
+                        grid[(y - min_y) // step_y][(x - min_x) // step_x] = "1"
+                    return ["".join(r) for r in grid]
+    return DEFAULT_GRID
+
+
 def render_mascot(indent: str = "  ") -> str:
+    """Render pixel mascot using 2x vertical half-blocks with CRT purple gradient."""
+    grid = _load_mascot_grid()
+    if len(grid) % 2 == 1:
+        grid.append("0" * len(grid[0]))
     lines = []
-    for color, row in zip(CRT_PURPLE, MASCOT_PIXELS):
-        # Double-width pixels for crisp terminal aspect ratio
-        wide = "".join("██" if ch == "█" else "  " for ch in row)
-        lines.append(f"{indent}{color}{wide}{RESET}")
+    for r in range(0, len(grid), 2):
+        top_row = grid[r]
+        bot_row = grid[r + 1]
+        c_top = CRT_PURPLE[min(r, len(CRT_PURPLE) - 1)]
+        c_bot = CRT_PURPLE[min(r + 1, len(CRT_PURPLE) - 1)]
+        out = [indent]
+        for tc, bc in zip(top_row, bot_row):
+            t_on, b_on = tc == "1", bc == "1"
+            if t_on and b_on:
+                out.append(f"\033[38;2;{c_top[0]};{c_top[1]};{c_top[2]};48;2;{c_bot[0]};{c_bot[1]};{c_bot[2]}m▀▀{RESET}")
+            elif t_on:
+                out.append(f"\033[38;2;{c_top[0]};{c_top[1]};{c_top[2]}m▀▀{RESET}")
+            elif b_on:
+                out.append(f"\033[38;2;{c_bot[0]};{c_bot[1]};{c_bot[2]}m▄▄{RESET}")
+            else:
+                out.append("  ")
+        lines.append("".join(out))
     return "\n".join(lines)
+
+
+def _wrap(text: str, prefix: str = "") -> list[str]:
+    w = _term_width() - 6
+    return textwrap.wrap(text, width=max(24, w)) or [""]
 
 
 def _read_key() -> str:
@@ -77,37 +132,41 @@ def _read_key() -> str:
 
 
 def select_menu(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
-    """Clack-style single-select rail prompt with arrow keys."""
+    """Mobile-safe Clack-style single-select rail prompt (arrows, j/k, or 1-9)."""
     if not sys.stdin.isatty():
         print(f"{P_ACCENT}◆{RESET}  {BOLD}{title}{RESET}")
         for i, (label, desc) in enumerate(options, 1):
-            hint = f" {DIM}({desc}){RESET}" if desc else ""
+            hint = f" {DIM}· {desc}{RESET}" if desc else ""
             print(f"{RAIL}  {i}) {label}{hint}")
-        raw = input(f"{RAIL}  Choose [1-{len(options)}] (default {default + 1}): ").strip()
+        raw = input(f"{RAIL}  Choose [1-{len(options)}] (Enter={default + 1}): ").strip()
         if raw.isdigit() and 1 <= int(raw) <= len(options):
             return int(raw) - 1
         return default
 
     idx = default
-    total_lines = len(options) + 1
+    title_lines = _wrap(title)
     sys.stdout.write("\033[?25l")
     sys.stdout.flush()
-    first = True
+    rendered_lines = 0
     try:
         while True:
-            if not first:
-                sys.stdout.write(f"\033[{total_lines}A\033[J")
-            first = False
-            sys.stdout.write(f"{P_ACCENT}◆{RESET}  {BOLD}{title}{RESET}\n")
+            if rendered_lines:
+                sys.stdout.write(f"\033[{rendered_lines}A\033[J")
+            buf: list[str] = []
+            for i, tl in enumerate(title_lines):
+                head = f"{P_ACCENT}◆{RESET}  " if i == 0 else f"{RAIL}  "
+                buf.append(f"{head}{BOLD}{tl}{RESET}")
+            max_w = _term_width() - 8
             for i, (label, desc) in enumerate(options):
-                if i == idx:
-                    dot = f"{P_BRIGHT}●{RESET}"
-                    text = f"{BOLD}{label}{RESET}"
-                else:
-                    dot = f"{DIM}○{RESET}"
-                    text = f"{DIM}{label}{RESET}"
-                hint = f" {DIM}({desc}){RESET}" if desc else ""
-                sys.stdout.write(f"{RAIL}  {dot} {text}{hint}\n")
+                dot = f"{P_BRIGHT}●{RESET}" if i == idx else f"{DIM}○{RESET}"
+                lbl = f"{BOLD}{label}{RESET}" if i == idx else f"{DIM}{label}{RESET}"
+                line = f"{RAIL}  {dot} {lbl}"
+                if desc and len(label) + len(desc) + 5 <= max_w:
+                    line += f" {DIM}· {desc}{RESET}"
+                buf.append(line)
+            buf.append(f"{RAIL}  {DIM}↑/↓ or 1-{len(options)} · Enter to confirm{RESET}")
+            rendered_lines = len(buf)
+            sys.stdout.write("\n".join(buf) + "\n")
             sys.stdout.flush()
 
             key = _read_key()
@@ -115,10 +174,13 @@ def select_menu(title: str, options: list[tuple[str, str]], default: int = 0) ->
                 idx = (idx - 1) % len(options)
             elif key == "DOWN":
                 idx = (idx + 1) % len(options)
-            elif key == "ENTER":
-                sys.stdout.write(f"\033[{total_lines}A\033[J")
+            elif key.isdigit() and 1 <= int(key) <= len(options):
+                idx = int(key) - 1
+                key = "ENTER"
+            if key == "ENTER":
+                sys.stdout.write(f"\033[{rendered_lines}A\033[J")
                 chosen_label = options[idx][0]
-                sys.stdout.write(f"{GREEN}◇{RESET}  {BOLD}{title}{RESET}\n")
+                sys.stdout.write(f"{GREEN}◇{RESET}  {BOLD}{title_lines[0]}{RESET}\n")
                 sys.stdout.write(f"{RAIL}  {DIM}{chosen_label}{RESET}\n")
                 sys.stdout.write(f"{RAIL}\n")
                 sys.stdout.flush()
@@ -129,11 +191,13 @@ def select_menu(title: str, options: list[tuple[str, str]], default: int = 0) ->
 
 
 def prompt_input(title: str, default: str = "", secret: bool = False) -> str:
-    print(f"{P_ACCENT}◆{RESET}  {BOLD}{title}{RESET}")
-    hint = f" {DIM}[keep existing]{RESET}" if (secret and default) else (f" {DIM}[{default}]{RESET}" if default else "")
+    for i, tl in enumerate(_wrap(title)):
+        head = f"{P_ACCENT}◆{RESET}  " if i == 0 else f"{RAIL}  "
+        print(f"{head}{BOLD}{tl}{RESET}")
+    hint = f" {DIM}[Enter = keep saved]{RESET}" if (secret and default) else (f" {DIM}[{default}]{RESET}" if default else "")
     val = input(f"{RAIL}  {P_BRIGHT}›{RESET}{hint} ").strip()
     final = val if val else default
-    shown = ("*" * 8 + final[-4:]) if (secret and len(final) > 4) else (final or "(skipped)")
+    shown = ("••••" + final[-4:]) if (secret and len(final) > 4) else (final or "(skipped)")
     print(f"{RAIL}  {DIM}{shown}{RESET}")
     print(f"{RAIL}")
     return final
@@ -162,97 +226,84 @@ def run_onboard() -> int:
     print()
     print(render_mascot())
     print()
-    print(f"  {P_BRIGHT}{BOLD}Kerykon{RESET} {DIM}v1.0.0 — Lightweight Personal AI Agent{RESET}")
-    print(f"  {DIM}Termux · Linux · macOS · 1-dependency Python runtime{RESET}")
+    print(f"  {P_BRIGHT}{BOLD}Kerykon{RESET} {DIM}v1.0.0 · Personal AI Agent{RESET}")
     print()
-    print(f"{DIM}┌─ Security ────────────────────────────────────────────────┐{RESET}")
-    print(f"{DIM}│{RESET} Recommended baseline:                                     {DIM}│{RESET}")
-    print(f"{DIM}│{RESET} - Pairing / allowlists for external chat channels         {DIM}│{RESET}")
-    print(f"{DIM}│{RESET} - Safe mode & sandboxed shell execution                   {DIM}│{RESET}")
-    print(f"{DIM}│{RESET} - Keep ~/.kerykon/.env secrets out of untrusted prompts   {DIM}│{RESET}")
-    print(f"{DIM}└───────────────────────────────────────────────────────────┘{RESET}")
+    print(f"{DIM}┌─ Quick Safety Note{RESET}")
+    for line in _wrap("Kerykon can run shell commands and message tools. Pairing & Safe Mode keep your keys and system protected."):
+        print(f"{RAIL}  {DIM}{line}{RESET}")
     print(f"{RAIL}")
 
-    ack = select_menu(
-        "I understand this is powerful and inherently risky. Continue?",
-        [("Yes", "Proceed with Kerykon setup"), ("No", "Exit onboarding")],
-        default=0,
-    )
-    if ack != 0:
-        print(f"{DIM}└  Onboarding cancelled.{RESET}")
-        return 0
+    env = _load_env()
+    if env.get("CLOUD_API_KEY"):
+        print(f"{GREEN}◇{RESET}  {DIM}Existing config detected at ~/.kerykon/.env{RESET}")
+        print(f"{RAIL}")
 
     mode = select_menu(
-        "Onboarding mode",
+        "Setup mode",
         [
-            ("QuickStart", "Configure essentials, start right away"),
-            ("Manual", "Customize model, channels, security & gateway"),
+            ("QuickStart", "Fastest setup"),
+            ("Manual", "Customize everything"),
         ],
         default=0,
     )
 
-    env = _load_env()
-
     providers = [
-        ("Groq", "Fast free tier — GPT-OSS 120B / Llama 3.3", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b"),
-        ("OpenAI", "GPT-4o / GPT-4.1 / o-series", "https://api.openai.com/v1/chat/completions", "gpt-4o"),
-        ("Anthropic (via OpenRouter)", "Claude Sonnet / Opus", "https://openrouter.ai/api/v1/chat/completions", "anthropic/claude-sonnet-4"),
-        ("OpenRouter", "Multi-provider router", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-4o-mini"),
-        ("Custom / Local (Ollama)", "OpenAI-compatible endpoint", "http://127.0.0.1:11434/v1/chat/completions", "qwen2.5:7b"),
-        ("Skip for now", "Keep existing config", "", ""),
+        ("Groq", "Fast free tier", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b"),
+        ("OpenAI", "GPT-4o / 4.1", "https://api.openai.com/v1/chat/completions", "gpt-4o"),
+        ("Anthropic", "Claude via OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "anthropic/claude-sonnet-4"),
+        ("OpenRouter", "Multi-model", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-4o-mini"),
+        ("Ollama / Local", "Local endpoint", "http://127.0.0.1:11434/v1/chat/completions", "qwen2.5:7b"),
+        ("Keep current", "Skip provider", "", ""),
     ]
-    p_idx = select_menu("Model / auth provider", [(p[0], p[1]) for p in providers], default=0)
+    p_idx = select_menu("Model provider", [(p[0], p[1]) for p in providers], default=0)
     if p_idx < 5:
         p_name, _, p_url, p_default_model = providers[p_idx]
         if p_idx == 4:
             p_url = prompt_input("Endpoint URL", default=env.get("CLOUD_LLM_URL", p_url))
         env["CLOUD_LLM_URL"] = p_url
-        api_key = prompt_input(f"Enter {p_name} API key", default=env.get("CLOUD_API_KEY", ""), secret=True)
+        api_key = prompt_input(f"{p_name} API key", default=env.get("CLOUD_API_KEY", ""), secret=True)
         if api_key:
             env["CLOUD_API_KEY"] = api_key
 
         model_choices = {
-            0: [("openai/gpt-oss-120b", "Default smart model"), ("llama-3.3-70b-versatile", "Fast general"), ("openai/gpt-oss-20b", "Ultra-fast low cost"), ("Enter manually", "")],
-            1: [("gpt-4o", "Flagship"), ("gpt-4.1-mini", "Fast & light"), ("Enter manually", "")],
-            2: [("anthropic/claude-sonnet-4", "Recommended"), ("anthropic/claude-3.7-sonnet", "Balanced"), ("Enter manually", "")],
-            3: [("openai/gpt-4o-mini", "Low cost"), ("google/gemini-2.5-flash", "Fast"), ("Enter manually", "")],
-            4: [(p_default_model, "Local default"), ("Enter manually", "")],
+            0: [("openai/gpt-oss-120b", "Best quality"), ("llama-3.3-70b-versatile", "Fast"), ("openai/gpt-oss-20b", "Ultra-light"), ("Custom", "")],
+            1: [("gpt-4o", "Flagship"), ("gpt-4.1-mini", "Light"), ("Custom", "")],
+            2: [("anthropic/claude-sonnet-4", "Recommended"), ("anthropic/claude-3.7-sonnet", "Balanced"), ("Custom", "")],
+            3: [("openai/gpt-4o-mini", "Low cost"), ("google/gemini-2.5-flash", "Fast"), ("Custom", "")],
+            4: [(p_default_model, "Default"), ("Custom", "")],
         }[p_idx]
         m_idx = select_menu("Default model", model_choices, default=0)
-        if model_choices[m_idx][0] == "Enter manually":
+        if model_choices[m_idx][0] == "Custom":
             env["CLOUD_MODEL"] = prompt_input("Model ID", default=env.get("CLOUD_MODEL", p_default_model))
         else:
             env["CLOUD_MODEL"] = model_choices[m_idx][0]
 
     ch_idx = select_menu(
-        "Select channel",
+        "Connect a chat channel",
         [
-            ("Telegram (Bot API)", "Recommended for mobile"),
-            ("Discord (Bot API)", "Gateway v10"),
-            ("Slack (Socket Mode)", "App + Bot tokens"),
-            ("WhatsApp (Meta / QR)", "Webhook or bridge"),
-            ("Skip for now", "Use CLI & Web UI only"),
+            ("Telegram", "@BotFather token"),
+            ("Discord", "Bot token"),
+            ("Slack", "Socket mode"),
+            ("Skip for now", "CLI & Web UI only"),
         ],
         default=0,
     )
 
     if ch_idx == 0:
-        print(f"{RAIL}  {DIM}1) Open Telegram -> @BotFather -> /newbot{RESET}")
-        print(f"{RAIL}  {DIM}2) Copy the HTTP API token below{RESET}")
-        print(f"{RAIL}")
-        bot_tok = prompt_input("Enter Telegram bot token", default=env.get("BOT_TOKEN", ""), secret=True)
+        print(f"{RAIL}  {DIM}Tip: Open @BotFather in Telegram -> /newbot{RESET}")
+        bot_tok = prompt_input("Telegram bot token", default=env.get("BOT_TOKEN", ""), secret=True)
         if bot_tok:
             env["BOT_TOKEN"] = bot_tok
-        admin_id = prompt_input("Enter your Telegram user ID (optional)", default=env.get("ADMIN_CHAT_ID", ""))
+        admin_id = prompt_input("Your Telegram user ID (optional)", default=env.get("ADMIN_CHAT_ID", ""))
         if admin_id:
             env["ADMIN_CHAT_ID"] = admin_id
     elif ch_idx == 1:
-        tok = prompt_input("Enter Discord bot token", default=env.get("DISCORD_BOT_TOKEN", ""), secret=True)
+        tok = prompt_input("Discord bot token", default=env.get("DISCORD_BOT_TOKEN", ""), secret=True)
         if tok:
             env["DISCORD_BOT_TOKEN"] = tok
     elif ch_idx == 2:
-        bt = prompt_input("Enter Slack Bot token (xoxb-...)", default=env.get("SLACK_BOT_TOKEN", ""), secret=True)
-        at = prompt_input("Enter Slack App token (xapp-...)", default=env.get("SLACK_APP_TOKEN", ""), secret=True)
+        bt = prompt_input("Slack Bot token (xoxb-...)", default=env.get("SLACK_BOT_TOKEN", ""), secret=True)
+        at = prompt_input("Slack App token (xapp-...)", default=env.get("SLACK_APP_TOKEN", ""), secret=True)
         if bt:
             env["SLACK_BOT_TOKEN"] = bt
         if at:
@@ -263,10 +314,10 @@ def run_onboard() -> int:
 
     if mode == 1:
         sec_idx = select_menu(
-            "Security hardening",
+            "Security mode",
             [
-                ("Pairing + Safe Mode (Recommended)", "Require pairing code & confirm risky ops"),
-                ("Standard", "Local-only defaults"),
+                ("Pairing + Safe Mode", "Recommended"),
+                ("Standard", "Local defaults"),
             ],
             default=0,
         )
@@ -275,21 +326,23 @@ def run_onboard() -> int:
             env["KERYKON_SAFE_MODE"] = "1"
 
     _save_env(env)
-    print(f"{GREEN}◇{RESET}  {BOLD}Config saved{RESET} {DIM}->{RESET} {ENV_PATH}")
-    print(f"{RAIL}  {DIM}Gateway token: {env['KERYKON_GATEWAY_TOKEN'][:8]}...{RESET}")
+    sys.stdout.write(f"{P_BRIGHT}◐{RESET}  Saving ~/.kerykon/.env...")
+    sys.stdout.flush()
+    time.sleep(0.25)
+    sys.stdout.write(f"\r{GREEN}◇{RESET}  {BOLD}Saved{RESET} {DIM}-> ~/.kerykon/.env{RESET}        \n")
     print(f"{RAIL}")
 
     hatch = select_menu(
-        "How do you want to hatch your bot?",
+        "How do you want to start?",
         [
-            ("Hatch in TUI / Chat", "recommended — interactive CLI"),
-            ("Open the Web UI", "starts Gateway on :18789"),
-            ("Do this later", "exit to shell"),
+            ("Open CLI chat", "Recommended"),
+            ("Launch Web UI", "Starts :18789"),
+            ("Finish & exit", "Run kerykon later"),
         ],
         default=0,
     )
 
-    print(f"{P_BRIGHT}└  Setup complete.{RESET}\n")
+    print(f"{P_BRIGHT}└  Ready!{RESET}\n")
     if hatch == 0:
         from kerykon import cli as _cli
         sys.argv = ["kerykon"]
@@ -299,5 +352,5 @@ def run_onboard() -> int:
         from kerykon import gateway as _gw
         _gw.serve()
     else:
-        print(f"  Run {P_BRIGHT}kerykon{RESET}, {P_BRIGHT}kerykon gateway{RESET}, or {P_BRIGHT}kerykon doctor{RESET} anytime.\n")
+        print(f"  Run {P_BRIGHT}kerykon{RESET}, {P_BRIGHT}kerykon gateway{RESET}, or {P_BRIGHT}kerykon doctor{RESET}.\n")
     return 0
