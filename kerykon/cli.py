@@ -84,12 +84,24 @@ def _main():
             txt = httpx.get(sys.argv[4], follow_redirects=True, timeout=20).raise_for_status().text
             (SKILLS / f"{sys.argv[3]}.md").write_text(txt, encoding="utf-8")
             print(f"Imported skill: {sys.argv[3]}")
+        elif sub == "search" and len(sys.argv) >= 4:
+            import httpx
+            q = "+".join(sys.argv[3:])
+            items = httpx.get(f"https://api.github.com/search/repositories?q={q}+skill+md&per_page=5", headers={"User-Agent": "kerykon"}, timeout=15).json().get("items", [])
+            for it in items: print(f"{it['full_name']} — {(it.get('description') or '')[:60]}\n  {it['html_url']}")
         elif sub == "rm" and len(sys.argv) >= 4:
             (SKILLS / f"{sys.argv[3]}.md").unlink(missing_ok=True)
             print(f"Removed skill: {sys.argv[3]}")
         else:
             print("Usage: kerykon skill [list | add <name> <text> | import <name> <url> | rm <name>]")
         return
+    if cmd == "slack":
+        from kerykon.slack_bot import run_slack_bot
+        asyncio.run(run_slack_bot()); return
+    if cmd == "pair" and len(sys.argv) >= 3:
+        from kerykon.security import approve_pair
+        res = approve_pair(sys.argv[2])
+        print(f"Approved: {res}" if res else "Invalid or expired pairing code"); return
     if cmd == "gateway":
         from kerykon.gateway import run_gateway
         asyncio.run(run_gateway()); return

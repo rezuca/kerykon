@@ -239,6 +239,9 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         clen = int(headers.get("content-length", "0") or 0)
         body = (await reader.readexactly(clen)).decode("utf-8", "ignore") if clen > 0 else ""
 
+        if method == "GET" and path == "/webhook/whatsapp":
+            _http_reply(writer, 200, "ok", "text/plain")
+            return
         if method == "GET" and path == "/health":
             _http_reply(writer, 200, json.dumps({"status": "ok", "agent": "kerykon", "vault": vault_stats(DB, HOME), "agents": _list_agents(), "auth": bool(os.getenv("KERYKON_GATEWAY_TOKEN", "").strip())}))
             return
@@ -318,6 +321,9 @@ async def run_gateway() -> None:
             asyncio.create_task(_scheduler(client)),
             asyncio.create_task(_heartbeat_loop(client)),
         ]
+        if os.getenv("SLACK_APP_TOKEN", "").strip() and os.getenv("SLACK_BOT_TOKEN", "").strip():
+            from kerykon.slack_bot import run_slack_bot
+            tasks.append(asyncio.create_task(run_slack_bot()))
         if os.getenv("DISCORD_BOT_TOKEN", "").strip():
             from kerykon.discord_bot import run_discord_bot
             tasks.append(asyncio.create_task(run_discord_bot()))

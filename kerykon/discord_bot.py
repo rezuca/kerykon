@@ -1,6 +1,7 @@
 import asyncio, base64, json, os, ssl, struct
 import httpx
 from kerykon.core import DB, HOME, ask
+from kerykon.security import check_pairing
 from kerykon.subagent import run_subagent
 
 async def _ws_send(w, op: int, data: bytes) -> None:
@@ -84,6 +85,9 @@ async def run_discord_bot() -> None:
                             elif txt.startswith("!k "): txt = txt[3:].strip()
                             else: continue
                         if not txt: continue
+                        gate = check_pairing("discord", str(au.get("id")))
+                        if gate:
+                            await _reply_discord(client, tok, str(d["channel_id"]), str(d["id"]), gate); continue
                         if txt.startswith("@") and txt[1:].partition(" ")[0] in agents:
                             ag, _, rest = txt[1:].partition(" ")
                             out = await run_subagent(rest.strip(), client, DB, HOME, agent=ag)
