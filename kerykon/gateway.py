@@ -36,48 +36,50 @@ DEFAULT_AGENTS = {
 CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{--bg:#f8f8f9;--glass:rgba(255,255,255,.74);--s:rgba(255,255,255,.88);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--bg:#f2f2f5;--glass:rgba(255,255,255,.72);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus,input:focus,textarea:focus{outline:none}
-body{margin:0;background:#fff;color:var(--ink);font:14.5px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-.top{padding:12px 20px;background:var(--glass);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border-bottom:1px solid var(--bd);z-index:10}
+body{margin:0;background:var(--bg);background-image:radial-gradient(circle at 20% 15%,rgba(255,255,255,.9),transparent 55%),radial-gradient(circle at 85% 80%,rgba(215,215,222,.55),transparent 50%);color:var(--ink);font:14.5px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.top{padding:12px 20px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid var(--bd);z-index:10}
 .top-in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font:600 15px/1 var(--sans);letter-spacing:-.02em}
+.brand{display:flex;align-items:center;gap:9px;font:600 15px/1 var(--sans);letter-spacing:-.02em}
 .logo{transition:transform .25s var(--ease)}.brand:hover .logo{transform:scale(1.08)}
 .logo-lg{animation:float 3.4s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes up{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes dot{0%,80%,100%{opacity:.22;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
-.nav{display:flex;gap:16px;align-items:center}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 0;cursor:pointer;transition:color .15s,transform .12s}.nb:hover{color:var(--ink)}.nb:active{transform:scale(.95)}
-main{flex:1;overflow-y:auto;padding:24px 20px 120px;display:flex;flex-direction:column;gap:14px;max-width:760px;width:100%;margin:0 auto}
-.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 26px;background:transparent;border:0;box-shadow:none;animation:up .38s var(--ease)}
+.nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 0;cursor:pointer;transition:color .15s,transform .12s}.nb:hover{color:var(--ink)}.nb:active{transform:scale(.95)}
+main{flex:1;overflow-y:auto;padding:24px 20px 124px;display:flex;flex-direction:column;gap:14px;max-width:760px;width:100%;margin:0 auto}
+.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 26px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--bd);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.05);animation:up .36s var(--ease)}
 .hero h1{margin:0;font:600 22px/1.2 var(--sans);letter-spacing:-.03em}
 .sub{margin:0;color:var(--m);font:400 12.5px/1.4 var(--mono)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.chip{background:var(--s);border:1px solid var(--bd);color:var(--ink);padding:6px 13px;border-radius:99px;font:500 12.5px/1.2 var(--sans);cursor:pointer;transition:all .16s var(--ease)}.chip:hover{background:#fff;border-color:var(--ink);transform:translateY(-1px)}.chip:active{transform:scale(.96)}
+.chip{background:rgba(255,255,255,.85);border:1px solid var(--bd);color:var(--ink);padding:6px 13px;border-radius:99px;font:500 12.5px/1.2 var(--sans);cursor:pointer;transition:all .16s var(--ease)}.chip:hover{background:#fff;border-color:var(--ink);transform:translateY(-1px)}.chip:active{transform:scale(.96)}
 .msg{padding:11px 15px;border-radius:14px;max-width:85%;word-break:break-word;animation:up .22s var(--ease)}
-.u{align-self:flex-end;background:var(--ink);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--bd)}
+.u{align-self:flex-end;background:var(--ink);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:var(--glass);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--bd);box-shadow:0 2px 12px rgba(0,0,0,.03)}
 .meta{font:11px/1.3 var(--mono);color:var(--m);margin-top:6px}.u .meta{color:rgba(255,255,255,.65)}
 .typing{display:inline-flex;gap:5px;padding:4px 2px;align-items:center}.typing span{width:6px;height:6px;border-radius:50%;background:var(--ink);animation:dot 1.2s infinite}.typing span:nth-child(2){animation-delay:.18s}.typing span:nth-child(3){animation-delay:.36s}
 pre{margin:8px 0;background:#0a0a0a;color:#f5f5f5;border-radius:10px;padding:12px;overflow-x:auto;position:relative;font:12.5px/1.5 var(--mono)}
 code{font:13px var(--mono);background:rgba(10,10,10,.06);padding:1px 5px;border-radius:4px}pre code{background:none;padding:0}
 .cp{position:absolute;top:7px;right:7px;background:#222;color:#ccc;border:0;border-radius:5px;padding:3px 8px;font:11px var(--sans);cursor:pointer}
-.drafts{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--ink);border-radius:12px;padding:10px 14px;display:none;animation:up .2s var(--ease)}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
-footer{position:fixed;left:0;right:0;bottom:0;padding:8px 20px 16px;background:transparent;border:0;pointer-events:none;z-index:10}.agbar,.comp{pointer-events:auto}
+.drafts{background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--ink);border-radius:12px;padding:10px 14px;display:none;animation:up .2s var(--ease)}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
+footer{position:fixed;left:0;right:0;bottom:0;padding:8px 20px 16px;background:transparent;border:0;pointer-events:none;z-index:10}
+.agbar,.comp{pointer-events:auto}
 .agbar{max-width:760px;margin:0 auto 8px;display:flex;gap:6px;align-items:center;overflow-x:auto}
-.ag{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--bd);color:var(--m);padding:4px 11px;border-radius:99px;font:500 12px/1.3 var(--sans);cursor:pointer;white-space:nowrap;transition:all .15s var(--ease)}.ag:hover{border-color:rgba(10,10,10,.3);color:var(--ink)}.ag.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.comp{max-width:760px;margin:0 auto;min-height:48px;background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--bd);border-radius:24px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 24px rgba(0,0,0,.05);transition:border-color .18s,box-shadow .18s}.comp:focus-within{border-color:rgba(10,10,10,.35);box-shadow:0 6px 28px rgba(0,0,0,.08)}
+.ag{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--bd);color:var(--m);padding:4px 11px;border-radius:99px;font:500 12px/1.3 var(--sans);cursor:pointer;white-space:nowrap;transition:all .15s var(--ease)}.ag:hover{border-color:rgba(10,10,10,.3);color:var(--ink)}.ag.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.comp{max-width:760px;margin:0 auto;min-height:48px;background:var(--glass);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--bd);border-radius:24px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.07);transition:border-color .18s,box-shadow .18s}.comp:focus-within{border-color:rgba(10,10,10,.35);box-shadow:0 10px 36px rgba(0,0,0,.1)}
 textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:400 15px/22px var(--sans);height:22px;margin:0;padding:0;max-height:132px;display:block}
 textarea::placeholder{color:var(--m)}
 .send{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px/1 var(--sans);cursor:pointer;flex-shrink:0;display:grid;place-items:center;align-self:flex-end;transition:transform .12s,opacity .15s}.send:hover{opacity:.85}.send:active{transform:scale(.92)}
-.modal{position:fixed;inset:0;background:rgba(10,10,10,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
-.sheet{background:rgba(255,255,255,.9);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);border-radius:18px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.1);animation:up .22s var(--ease)}
+.modal{position:fixed;inset:0;background:rgba(10,10,10,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
+.sheet{background:rgba(255,255,255,.86);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--bd);border-radius:18px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.12);animation:up .22s var(--ease)}
 .shead{display:flex;justify-content:space-between;align-items:center}
 .sheet input,.sheet textarea{background:rgba(255,255,255,.75);color:var(--ink);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font:13.5px/1.45 var(--sans);width:100%;height:auto}
 .pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer;transition:opacity .15s,transform .12s}.pbtn:active{transform:scale(.98)}
 </style></head><body>
 <div class="top"><div class="top-in">
-  <div class="brand"><span>Kerykon</span></div>
+  <div class="brand"><svg class="logo" width="20" height="17" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg><span>Kerykon</span></div>
   <div class="nav">
+    <button class="nb" onclick="loadHist()">History</button>
     <button class="nb" onclick="openSk()">Skills</button>
     <button class="nb" onclick="openHb()">Heartbeat</button>
     <button class="nb" onclick="openCfg()">Config</button>
@@ -88,11 +90,11 @@ textarea::placeholder{color:var(--m)}
 <main id="chat">
   <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
   <div class="hero" id="hero">
-    
+    <svg class="logo-lg" width="42" height="36" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>
     <h1>Kerykon</h1>
     <p class="sub" id="st">Connecting to vault...</p>
     <div class="chips">
-      <button class="chip" onclick="askQuick('Summarize what is in my vault')">Vault summary</button>
+      <button class="chip" onclick="loadHist()">Previous chat</button>
       <button class="chip" onclick="ag='coder';ref();inp.focus()">Ask @coder</button>
       <button class="chip" onclick="openSk()">Edit skills</button>
     </div>
@@ -109,11 +111,11 @@ textarea::placeholder{color:var(--m)}
 let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
 const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/^#{1,3} (.+)$/gm,'<b>$1</b>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
-function askQuick(t){inp.value=t;send();}
+const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/^#{1,3} (.+)$/gm,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
 function add(m,sv=false){hero.style.display='none';const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
 function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);chat.appendChild(hero);hero.style.display='flex';}
 function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
+async function loadHist(){const r=await fetch('/history',{headers:hdr()});if(!r.ok)return;const j=await r.json();if((j.messages||[]).length){clr();j.messages.forEach(m=>add(m,true));}}
 async function ref(){try{const h=await(await fetch('/health')).json();st.textContent=`${h.vault.total} entries · ${h.vault.kb} KB`;agbar.innerHTML=['',...(h.agents||[])].map(a=>`<button class="ag ${a===ag?'on':''}" onclick="ag='${a}';inp.placeholder='${a?'Message @'+a+'...':'Message Kerykon...'}';ref()">${a?'@'+a:'default'}</button>`).join('');const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="ag on" onclick="act(${x.id},'approve')">Approve</button> <button class="ag" onclick="act(${x.id},'reject')">Reject</button></span></div>`).join('');}}catch{st.textContent='Gateway offline';}}
 async function act(id,action){await fetch('/approve',{method:'POST',headers:hdr(),body:JSON.stringify({id,action})});ref();}
 async function openSk(){sk.classList.add('open');const r=await fetch('/skills',{headers:hdr()});skl.textContent=r.ok?(await r.json()).skills.join(', '):'Unauthorized';}
@@ -126,7 +128,8 @@ async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.val
 inp.addEventListener('input',()=>{inp.style.height='22px';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();inp.focus();}});
-hist.forEach(m=>add(m));ref();setInterval(ref,15000);if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
+if(hist.length)hist.forEach(m=>add(m));else loadHist();
+ref();setInterval(ref,15000);if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
 </script></body></html>"""
 
 
@@ -308,7 +311,7 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
             _http_reply(writer, 200, ch, "text/plain")
             return
         if method == "GET" and path == "/icon.svg":
-            _http_reply(writer, 200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 10"><rect width="11" height="10" rx="2" fill="#0a0a0a"/><path transform="translate(2,2)" fill="#fff" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>', "image/svg+xml")
+            _http_reply(writer, 200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><rect width="12" height="12" fill="#141416"/><path transform="translate(2.5,3)" fill="#fff" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>', "image/svg+xml")
             return
         if method == "GET" and path == "/manifest.json":
             _http_reply(writer, 200, json.dumps({"name":"Kerykon","short_name":"Kerykon","start_url":"/ui","display":"standalone","background_color":"#f8f8f9","theme_color":"#0a0a0a","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}]}))
