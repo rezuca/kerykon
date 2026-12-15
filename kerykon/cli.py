@@ -62,6 +62,15 @@ def main():
 def _main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "setup": run_setup(); return
+    if cmd == "daemon":
+        from kerykon.daemon import daemon_cmd
+        return daemon_cmd(sys.argv[2:])
+    if cmd == "share":
+        from kerykon.daemon import share_cmd
+        return share_cmd()
+    if cmd == "security":
+        from kerykon.daemon import security_audit
+        return security_audit(fix="--fix" in sys.argv[2:])
     if cmd == "onboard":
         from kerykon.onboard import run_onboard
         run_onboard(); return

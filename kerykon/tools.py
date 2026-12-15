@@ -1,3 +1,4 @@
+from kerykon import termux_tools
 from pathlib import Path
 import json as _json, time as _time
 def _save_ckpt(home: Path, target: Path):
@@ -88,6 +89,10 @@ def pick_tools(prompt: str):
     return [t for t in TOOLS if t["function"]["name"] in keep][:12]
 
 async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
+    if name == "android_battery": return termux_tools.android_battery()
+    if name == "android_clipboard": return termux_tools.android_clipboard(args.get("text", ""))
+    if name == "android_notify": return termux_tools.android_notify(args.get("title", "Kerykon"), args.get("content", ""))
+    if name == "android_speak": return termux_tools.android_speak(args.get("text", ""))
     if name == "browse_page":
         from kerykon.browser import browse_page
         return await browse_page(str(args.get("url", "")))
@@ -145,3 +150,13 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
     return await run_extra_tool(name, args, db, home, client)
 
 TOOLS.append({"type":"function","function":{"name":"browse_page","description":"Fetch and read text from any web URL","parameters":{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}}})
+
+def _fn(name, desc, props=None, req=None):
+    return {"type": "function", "function": {"name": name, "description": desc, "parameters": {"type": "object", "properties": props or {}, "required": req or []}}}
+
+TOOLS.extend([
+    _fn("android_battery", "Get phone battery status"),
+    _fn("android_clipboard", "Read or set Android clipboard", {"text": {"type": "string"}}),
+    _fn("android_notify", "Send Android notification", {"title": {"type": "string"}, "content": {"type": "string"}}, ["title", "content"]),
+    _fn("android_speak", "Speak text via Android TTS", {"text": {"type": "string"}}, ["text"]),
+])
