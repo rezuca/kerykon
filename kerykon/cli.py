@@ -126,6 +126,22 @@ def _main():
                 SKILLS.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(f, SKILLS / (f.parent.name + ".md" if f.name == "SKILL.md" else f.name)); n += 1
         print(f"Migrated {n} files into {HOME}"); return
+    if cmd == "browse" and len(sys.argv) >= 3:
+        from kerykon.browser import browse_page
+        print(asyncio.run(browse_page(sys.argv[2]))); return
+    if cmd == "desktop":
+        import threading, time, webbrowser
+        from kerykon.gateway import run_gateway
+        threading.Thread(target=lambda: asyncio.run(run_gateway()), daemon=True).start()
+        time.sleep(1.2)
+        try:
+            import webview
+            webview.create_window("Kerykon", "http://127.0.0.1:18789/ui", width=460, height=780)
+            webview.start()
+        except ImportError:
+            webbrowser.open("http://127.0.0.1:18789/ui")
+            while True: time.sleep(60)
+        return
     if cmd == "gateway":
         from kerykon.gateway import run_gateway
         asyncio.run(run_gateway()); return

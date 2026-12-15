@@ -88,6 +88,16 @@ def pick_tools(prompt: str):
     return [t for t in TOOLS if t["function"]["name"] in keep][:12]
 
 async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
+    if name == "browse_page":
+        from kerykon.browser import browse_page
+        return await browse_page(str(args.get("url", "")))
+    if name == "run_shell":
+        from kerykon.security import safe_mode, sandbox_cmd
+        import shutil
+        if safe_mode() and not shutil.which("bwrap"):
+            return "Blocked: run_shell disabled in KERYKON_SAFE_MODE=1"
+        if safe_mode() and isinstance(args, dict) and "cmd" in args:
+            args["cmd"] = sandbox_cmd(str(args["cmd"]))
     if name == "remember_fact":
         remember(db, home, args["key"], args["value"], args["tag"], args["importance"])
         return f"Saved fact [{args['tag']}] {args['key']}."
@@ -133,3 +143,5 @@ async def run_tool(name, args, db, home: Path, hub, client: httpx.AsyncClient):
         rows = db.execute("SELECT id,name,every_min,prompt FROM routines").fetchall()
         return "\n".join(f"#{i} {n} (every {m}m): {pr}" for i, n, m, pr in rows) or "No routines."
     return await run_extra_tool(name, args, db, home, client)
+
+TOOLS.append({"type":"function","function":{"name":"browse_page","description":"Fetch and read text from any web URL","parameters":{"type":"object","properties":{"url":{"type":"string"}},"required":["url"]}}})

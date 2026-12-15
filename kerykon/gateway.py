@@ -33,7 +33,7 @@ DEFAULT_AGENTS = {
     "ops.md": "You are Kerykon Ops. Focus on Termux, Linux, git, process management, and safe reversible shell diagnostics.",
 }
 
-CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title>
+CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{--bg:#f8f8f9;--glass:rgba(255,255,255,.74);--s:rgba(255,255,255,.88);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.22,1,.36,1)}
@@ -76,7 +76,7 @@ textarea::placeholder{color:var(--m)}
 .pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer;transition:opacity .15s,transform .12s}.pbtn:active{transform:scale(.98)}
 </style></head><body>
 <div class="top"><div class="top-in">
-  <div class="brand"><svg class="logo" width="20" height="17" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg><span>Kerykon</span></div>
+  <div class="brand"><svg class="logo" width="24" height="24" viewBox="0 0 11 10"><rect width="11" height="10" rx="2.5" fill="#0a0a0a"/><path transform="translate(2,2)" fill="#fff" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg><span>Kerykon</span></div>
   <div class="nav">
     <button class="nb" onclick="openSk()">Skills</button>
     <button class="nb" onclick="openHb()">Heartbeat</button>
@@ -88,7 +88,7 @@ textarea::placeholder{color:var(--m)}
 <main id="chat">
   <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
   <div class="hero" id="hero">
-    <svg class="logo-lg" width="42" height="36" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>
+    <svg class="logo-lg" width="52" height="48" viewBox="0 0 11 10"><rect width="11" height="10" rx="2.5" fill="#0a0a0a"/><path transform="translate(2,2)" fill="#fff" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>
     <h1>Kerykon</h1>
     <p class="sub" id="st">Connecting to vault...</p>
     <div class="chips">
@@ -126,7 +126,7 @@ async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.val
 inp.addEventListener('input',()=>{inp.style.height='22px';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();inp.focus();}});
-hist.forEach(m=>add(m));ref();setInterval(ref,15000);
+hist.forEach(m=>add(m));ref();setInterval(ref,15000);if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
 </script></body></html>"""
 
 
@@ -306,6 +306,15 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         if method == "GET" and path == "/webhook/whatsapp":
             ch = parse_qs(urlparse(raw_path).query).get("hub.challenge", ["ok"])[0]
             _http_reply(writer, 200, ch, "text/plain")
+            return
+        if method == "GET" and path == "/icon.svg":
+            _http_reply(writer, 200, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11 10"><rect width="11" height="10" rx="2" fill="#0a0a0a"/><path transform="translate(2,2)" fill="#fff" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>', "image/svg+xml")
+            return
+        if method == "GET" and path == "/manifest.json":
+            _http_reply(writer, 200, json.dumps({"name":"Kerykon","short_name":"Kerykon","start_url":"/ui","display":"standalone","background_color":"#f8f8f9","theme_color":"#0a0a0a","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml"}]}))
+            return
+        if method == "GET" and path == "/sw.js":
+            _http_reply(writer, 200, "self.addEventListener('fetch',e=>{});", "application/javascript")
             return
         if method == "GET" and path == "/health":
             _http_reply(writer, 200, json.dumps({"status": "ok", "agent": "kerykon", "vault": vault_stats(DB, HOME), "agents": _list_agents(), "auth": bool(os.getenv("KERYKON_GATEWAY_TOKEN", "").strip())}))
