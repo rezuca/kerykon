@@ -32,49 +32,84 @@ DEFAULT_AGENTS = {
     "ops.md": "You are Kerykon Ops. Focus on Termux, Linux, git, process management, and safe reversible shell diagnostics.",
 }
 
-CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon UI</title><style>
-:root{--bg:#090b10;--s:#111520;--s2:#181d2c;--bd:#232a3b;--tx:#eef2f9;--m:#8a94a8;--a:#ff6b3d;--ok:#22c55e;--bad:#ef4444;--mono:ui-monospace,Menlo,monospace}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
-header{padding:10px 14px;background:var(--s);border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:8px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:var(--m);display:inline-block}.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
-.btn{background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer}
-.pills{display:flex;gap:6px;overflow-x:auto}.pill{padding:4px 10px;border-radius:99px;font-size:12px;border:1px solid var(--bd);background:var(--s2);color:var(--m);cursor:pointer;white-space:nowrap}
-.pill.on{background:rgba(255,107,61,.16);border-color:var(--a);color:#ff8b66;font-weight:600}
-main{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-width:820px;width:100%;margin:0 auto}
-.msg{padding:10px 13px;border-radius:14px;max-width:90%;word-break:break-word}.u{align-self:flex-end;background:var(--a);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:var(--s);border:1px solid var(--bd)}
-.meta{font-size:11px;color:var(--m);margin-top:5px}pre{margin:6px 0;background:#06080c;border:1px solid var(--bd);border-radius:9px;padding:9px;overflow-x:auto;position:relative;font:12px/1.4 var(--mono)}
-.cp{position:absolute;top:5px;right:5px;background:var(--s2);color:var(--m);border:1px solid var(--bd);border-radius:5px;padding:2px 6px;font-size:11px;cursor:pointer}
-footer{padding:10px 14px;background:var(--s);border-top:1px solid var(--bd);display:flex;gap:8px}
-textarea{flex:1;resize:none;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;font:inherit;outline:none}
-.send{background:var(--a);color:#fff;border:0;border-radius:10px;padding:0 15px;font-weight:600;cursor:pointer}
-.drafts{background:var(--s);border:1px solid var(--a);border-radius:10px;padding:9px 12px;display:none}.dr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--bd);gap:6px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}
-.sheet{background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:14px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
+CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>KERYKON — Control UI</title><style>
+:root{--bg:#fafafc;--ink:#111318;--mut:#646a78;--bd:#e4e6ee;--ora:#ff521b;--lav:radial-gradient(circle at 92% 35%,rgba(208,200,255,.55),transparent 52%);--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);background-image:var(--lav),linear-gradient(to right,var(--bd) 1px,transparent 1px),linear-gradient(to bottom,var(--bd) 1px,transparent 1px);background-size:100% 100%,140px 140px,140px 140px;color:var(--ink);font:13.5px/1.5 "Space Grotesk",system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{background:rgba(250,250,252,.88);backdrop-filter:blur(8px);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;flex-direction:column;gap:8px;z-index:5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.8px;font-size:15px}
+.badge{background:var(--ink);color:#fff;font-size:10px;padding:2px 7px;border-radius:99px;font-weight:600;letter-spacing:.3px}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.nb{background:transparent;border:0;color:var(--ink);font:500 12.5px/1 inherit;padding:6px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.nb:hover{color:var(--ora)}.tok{border:1px solid var(--bd);border-radius:6px;padding:6px 10px;background:#fff;font-weight:600;letter-spacing:.5px}
+.pills{display:flex;gap:6px;overflow-x:auto}.pill{border:1px solid var(--bd);background:#fff;color:var(--mut);padding:4px 10px;border-radius:4px;font-size:12px;cursor:pointer;white-space:nowrap}
+.pill.on{border-color:var(--ink);background:var(--ink);color:#fff;font-weight:600}
+main{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;max-width:900px;width:100%;margin:0 auto;position:relative}
+#mesh{position:fixed;left:-60px;top:40px;width:380px;height:380px;pointer-events:none;opacity:.85;transition:opacity .3s;z-index:0}
+body.chatting #mesh{opacity:.14}.hero{margin:auto 0;padding:16px 0;z-index:1;display:flex;flex-direction:column;gap:18px}
+.hero h1{margin:0;font-size:clamp(22px,4.5vw,32px);font-weight:500;letter-spacing:.04em;line-height:1.15;text-transform:uppercase}
+.hlinks{display:flex;gap:20px;flex-wrap:wrap}.hl{border-left:2px solid var(--ink);padding:4px 12px;cursor:pointer;font-weight:500;display:flex;align-items:center;gap:16px}.hl:hover{border-color:var(--ora);color:var(--ora)}
+.wm{position:fixed;bottom:-18px;left:10px;font-size:clamp(54px,13vw,128px);font-weight:900;letter-spacing:-.04em;color:rgba(17,19,24,.07);pointer-events:none;z-index:0;user-select:none}
+.msg{padding:11px 14px;border-radius:6px;max-width:88%;word-break:break-word;z-index:1;position:relative}
+.u{align-self:flex-end;background:var(--ink);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:rgba(255,255,255,.92);border:1px solid var(--bd);box-shadow:0 2px 10px rgba(17,19,24,.03)}
+.meta{font-size:11px;color:var(--mut);margin-top:5px}.u .meta{color:rgba(255,255,255,.65)}
+pre{margin:8px 0;background:#111318;color:#f3f5f8;border-radius:6px;padding:10px;overflow-x:auto;position:relative;font:12px/1.45 var(--mono)}
+.cp{position:absolute;top:6px;right:6px;background:#262a34;color:#d0d5df;border:0;border-radius:4px;padding:2px 7px;font-size:11px;cursor:pointer}
+.drafts{background:#fff;border:1px solid var(--ora);border-radius:6px;padding:10px 12px;display:none;z-index:1}.dr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--bd);gap:8px}
+footer{background:rgba(250,250,252,.92);border-top:1px solid var(--bd);padding:10px 16px;z-index:5}
+.fin{display:flex;gap:8px;max-width:900px;margin:0 auto}textarea{flex:1;resize:none;background:#fff;color:var(--ink);border:1px solid var(--bd);border-radius:6px;padding:9px 12px;font:inherit;outline:none}
+textarea:focus{border-color:var(--ink)}.send{background:var(--ora);color:#fff;border:0;border-radius:6px;padding:0 18px;font-weight:700;cursor:pointer;letter-spacing:.4px}
+.modal{position:fixed;inset:0;background:rgba(17,19,24,.45);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
+.sheet{background:#fff;border:1px solid var(--bd);border-radius:8px;padding:16px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(17,19,24,.15)}
+.sheet input{padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font:inherit}
 </style></head><body>
-<header><div class="row"><div><span class="dot" id="dot"></span> <b>KERYKON</b> <span id="st" style="font-size:12px;color:var(--m)">...</span></div><div style="display:flex;gap:5px"><button class="btn" onclick="openSk()">Skills</button><button class="btn" onclick="openHb()">Heartbeat</button><button class="btn" onclick="openCfg()">Config</button><button class="btn" onclick="setTok()">Token</button><button class="btn" onclick="clr()">Clear</button></div></div><div class="pills" id="pills"></div></header>
-<main id="chat"><div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div></main>
-<footer><textarea id="inp" rows="1" placeholder="Ask Kerykon..."></textarea><button class="send" id="sb" onclick="send()">Send</button></footer>
-<div class="modal" id="sk"><div class="sheet"><div class="row"><b>Custom Skills</b><button class="btn" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:90px;overflow:auto;font-size:12px;color:var(--m)"></div><input id="skn" placeholder="skill_name" style="padding:7px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px"><input id="sku" placeholder="Optional: raw SKILL.md URL to import" style="padding:7px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px"><textarea id="skc" rows="4" placeholder="Or paste Markdown skill instructions..."></textarea><button class="send" style="padding:8px" onclick="saveSk()">Save / Import Skill</button></div></div>
-<div class="modal" id="cfg"><div class="sheet"><div class="row"><b>~/.kerykon/.env</b><button class="btn" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="9" style="font:12px/1.45 var(--mono)"></textarea><button class="send" style="padding:8px" onclick="saveCfg()">Save Config</button></div></div>
-<div class="modal" id="hb"><div class="sheet"><div class="row"><b>HEARTBEAT.md</b><button class="btn" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="send" style="padding:8px" onclick="saveHb()">Save</button></div></div>
+<canvas id="mesh" width="380" height="380"></canvas>
+<div class="wm">KERYKON™</div>
+<header>
+  <div class="row">
+    <div class="brand"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></svg>KERYKON <span class="badge" id="st">...</span></div>
+    <div class="nav">
+      <button class="nb" onclick="openSk()">Skills <span class="badge" id="skc2">0</span></button>
+      <button class="nb" onclick="openHb()">Heartbeat</button>
+      <button class="nb" onclick="openCfg()">Config</button>
+      <button class="nb" onclick="clr()">Clear</button>
+      <button class="nb tok" onclick="setTok()">TOKEN ✦</button>
+    </div>
+  </div>
+  <div class="pills" id="pills"></div>
+</header>
+<main id="chat">
+  <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
+  <div class="hero" id="hero">
+    <h1>OPEN POCKET<br>AGENT RUNTIME</h1>
+    <div class="hlinks">
+      <div class="hl" onclick="inp.focus()">Start Prompt <span>›</span></div>
+      <div class="hl" onclick="openSk()">Manage Skills <span>›</span></div>
+    </div>
+  </div>
+</main>
+<footer><div class="fin"><textarea id="inp" rows="1" placeholder="Ask Kerykon or route to @coder..."></textarea><button class="send" id="sb" onclick="send()">SEND</button></div></footer>
+<div class="modal" id="sk"><div class="sheet"><div class="row"><b>Custom Skills</b><button class="nb" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:85px;overflow:auto;font-size:12px;color:var(--mut)"></div><input id="skn" placeholder="skill_name"><input id="sku" placeholder="Optional: raw SKILL.md URL"><textarea id="skc" rows="4" placeholder="Paste Markdown instructions..."></textarea><button class="send" style="padding:9px" onclick="saveSk()">Save / Import Skill</button></div></div>
+<div class="modal" id="cfg"><div class="sheet"><div class="row"><b>~/.kerykon/.env</b><button class="nb" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="9" style="font:12px/1.45 var(--mono)"></textarea><button class="send" style="padding:9px" onclick="saveCfg()">Save Config</button></div></div>
+<div class="modal" id="hb"><div class="sheet"><div class="row"><b>HEARTBEAT.md</b><button class="nb" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="send" style="padding:9px" onclick="saveHb()">Save</button></div></div>
 <script>
 let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
 const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
-function add(m,sv=false){const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
-function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);}
+function add(m,sv=false){hero.style.display='none';document.body.classList.add('chatting');const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
+function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);chat.appendChild(hero);hero.style.display='flex';document.body.classList.remove('chatting');}
 function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
-async function ref(){try{const h=await(await fetch('/health')).json();dot.classList.add('on');st.textContent=`${h.vault.facts} facts · ${h.vault.kb} KB`;pills.innerHTML=['',...(h.agents||[])].map(a=>`<button class="pill ${a===ag?'on':''}" onclick="ag='${a}';ref()">${a?'@'+a:'default'}</button>`).join('');const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="btn" style="background:var(--ok)" onclick="act(${x.id},'approve')">OK</button> <button class="btn" style="background:var(--bad)" onclick="act(${x.id},'reject')">No</button></span></div>`).join('');}}catch{dot.classList.remove('on');st.textContent='offline';}}
+async function ref(){try{const h=await(await fetch('/health')).json();st.textContent=`${String(h.vault.total).padStart(3,'0')} · ${h.vault.kb}KB`;pills.innerHTML=['',...(h.agents||[])].map(a=>`<button class="pill ${a===ag?'on':''}" onclick="ag='${a}';ref()">${a?'@'+a:'default'}</button>`).join('');const sr=await fetch('/skills',{headers:hdr()});if(sr.ok)skc2.textContent=String((await sr.json()).skills.length).padStart(3,'0');const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="pill on" onclick="act(${x.id},'approve')">Approve</button> <button class="pill" onclick="act(${x.id},'reject')">Reject</button></span></div>`).join('');}}catch{st.textContent='OFFLINE';}}
 async function act(id,action){await fetch('/approve',{method:'POST',headers:hdr(),body:JSON.stringify({id,action})});ref();}
-async function openSk(){sk.classList.add("open");const r=await fetch("/skills",{headers:hdr()});skl.textContent=r.ok?(await r.json()).skills.join(", "):"Unauthorized";}
-async function saveSk(){const r=await fetch("/skills",{method:"POST",headers:hdr(),body:JSON.stringify({name:skn.value,url:sku.value,content:skc.value})});if(r.ok){skn.value=sku.value=skc.value="";openSk();}}
-async function openCfg(){cfg.classList.add("open");const r=await fetch("/config",{headers:hdr()});cfgt.value=r.ok?(await r.json()).content:"Unauthorized";}
-async function saveCfg(){const r=await fetch("/config",{method:"POST",headers:hdr(),body:JSON.stringify({content:cfgt.value})});if(r.ok)cfg.classList.remove("open");}
+async function openSk(){sk.classList.add('open');const r=await fetch('/skills',{headers:hdr()});skl.textContent=r.ok?(await r.json()).skills.join(', '):'Unauthorized';}
+async function saveSk(){const r=await fetch('/skills',{method:'POST',headers:hdr(),body:JSON.stringify({name:skn.value,url:sku.value,content:skc.value})});if(r.ok){skn.value=sku.value=skc.value='';openSk();ref();}}
+async function openCfg(){cfg.classList.add('open');const r=await fetch('/config',{headers:hdr()});cfgt.value=r.ok?(await r.json()).content:'Unauthorized';}
+async function saveCfg(){const r=await fetch('/config',{method:'POST',headers:hdr(),body:JSON.stringify({content:cfgt.value})});if(r.ok)cfg.classList.remove('open');}
 async function openHb(){hb.classList.add('open');const r=await fetch('/heartbeat',{headers:hdr()});hbt.value=r.ok?(await r.json()).content:'Unauthorized';}
 async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),body:JSON.stringify({content:hbt.value})});hb.classList.remove('open');}
 async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+const ctx=mesh.getContext('2d');let t=0;
+(function draw(){ctx.clearRect(0,0,380,380);ctx.strokeStyle='rgba(255,82,27,.45)';ctx.lineWidth=.8;t+=.012;for(let i=0;i<16;i++){const a=i/16*Math.PI;ctx.beginPath();for(let j=0;j<=32;j++){const b=j/32*Math.PI*2,r=135+14*Math.sin(a*3+t)+10*Math.cos(b*4-t),x=190+r*Math.sin(a)*Math.cos(b+t*.3),y=190+r*Math.cos(a)*.9;j?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();}requestAnimationFrame(draw);})();
 hist.forEach(m=>add(m));ref();setInterval(ref,15000);
 </script></body></html>"""
 
