@@ -38,7 +38,7 @@ CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"
 <style>
 :root{--bg:#f8f8f9;--glass:rgba(255,255,255,.74);--s:rgba(255,255,255,.88);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus,input:focus,textarea:focus{outline:none}
-body{margin:0;background:var(--bg);background-image:radial-gradient(rgba(10,10,10,.11) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:14.5px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+body{margin:0;background:#fff;color:var(--ink);font:14.5px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .top{padding:12px 20px;background:var(--glass);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border-bottom:1px solid var(--bd);z-index:10}
 .top-in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font:600 15px/1 var(--sans);letter-spacing:-.02em}
@@ -49,7 +49,7 @@ body{margin:0;background:var(--bg);background-image:radial-gradient(rgba(10,10,1
 @keyframes dot{0%,80%,100%{opacity:.22;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
 .nav{display:flex;gap:16px;align-items:center}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 0;cursor:pointer;transition:color .15s,transform .12s}.nb:hover{color:var(--ink)}.nb:active{transform:scale(.95)}
 main{flex:1;overflow-y:auto;padding:24px 20px 120px;display:flex;flex-direction:column;gap:14px;max-width:760px;width:100%;margin:0 auto}
-.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 26px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--bd);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.04);animation:up .38s var(--ease)}
+.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 26px;background:transparent;border:0;box-shadow:none;animation:up .38s var(--ease)}
 .hero h1{margin:0;font:600 22px/1.2 var(--sans);letter-spacing:-.03em}
 .sub{margin:0;color:var(--m);font:400 12.5px/1.4 var(--mono)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
@@ -76,7 +76,7 @@ textarea::placeholder{color:var(--m)}
 .pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer;transition:opacity .15s,transform .12s}.pbtn:active{transform:scale(.98)}
 </style></head><body>
 <div class="top"><div class="top-in">
-  <div class="brand"><svg class="logo" width="24" height="24" viewBox="0 0 11 10"><rect width="11" height="10" rx="2.5" fill="#0a0a0a"/><path transform="translate(2,2)" fill="#fff" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg><span>Kerykon</span></div>
+  <div class="brand"><span>Kerykon</span></div>
   <div class="nav">
     <button class="nb" onclick="openSk()">Skills</button>
     <button class="nb" onclick="openHb()">Heartbeat</button>
@@ -88,7 +88,7 @@ textarea::placeholder{color:var(--m)}
 <main id="chat">
   <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
   <div class="hero" id="hero">
-    <svg class="logo-lg" width="52" height="48" viewBox="0 0 11 10"><rect width="11" height="10" rx="2.5" fill="#0a0a0a"/><path transform="translate(2,2)" fill="#fff" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>
+    
     <h1>Kerykon</h1>
     <p class="sub" id="st">Connecting to vault...</p>
     <div class="chips">
