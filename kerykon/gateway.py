@@ -35,62 +35,79 @@ DEFAULT_AGENTS = {
 CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{--bg:#fff;--s:#f6f6f6;--bd:#e5e5e5;--ink:#0a0a0a;--m:#6e6e6e;--sans:"Inter",-apple-system,sans-serif;--serif:"Instrument Serif",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus,input:focus,textarea:focus{outline:none}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
-.top{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd)}
-.brand{font:500 20px/1 var(--serif);letter-spacing:.2px}
-.nav{display:flex;gap:14px;align-items:center}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:4px 0;cursor:pointer}.nb:hover{color:var(--ink)}
-main{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px;max-width:700px;width:100%;margin:0 auto}
-.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
-.hero h1{margin:0;font:400 36px/1.15 var(--serif);letter-spacing:-.3px}
-.pill{background:var(--s);border:1px solid var(--bd);color:var(--m);padding:5px 13px;border-radius:99px;font:500 12px/1.4 var(--sans);cursor:pointer}.pill b{color:var(--ink)}
-.msg{padding:11px 15px;border-radius:14px;max-width:86%;word-break:break-word}
+:root{--bg:#fff;--s:#f6f6f6;--s2:#ececec;--bd:#e5e5e5;--ink:#0a0a0a;--m:#6e6e6e;--sans:"Inter",-apple-system,sans-serif;--serif:"Instrument Serif",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus,input:focus,textarea:focus{outline:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+.top{padding:12px 20px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd);gap:12px}
+.brand{display:flex;align-items:center;gap:9px;font:500 21px/1 var(--serif);letter-spacing:.2px}
+.nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 4px;cursor:pointer;transition:color .15s}.nb:hover{color:var(--ink)}
+main{flex:1;overflow-y:auto;padding:24px 20px;display:flex;flex-direction:column;gap:14px;max-width:780px;width:100%;margin:0 auto}
+.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:520px}
+.hero h1{margin:0;font:400 38px/1.12 var(--serif);letter-spacing:-.3px}
+.sub{margin:0;color:var(--m);font-size:13.5px}.chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.chip{background:var(--bg);border:1px solid var(--bd);color:var(--ink);padding:7px 13px;border-radius:99px;font:500 12.5px/1.2 var(--sans);cursor:pointer;transition:background .15s,border-color .15s}.chip:hover{background:var(--s);border-color:var(--ink)}
+.msg{padding:12px 16px;border-radius:14px;max-width:85%;word-break:break-word}
 .u{align-self:flex-end;background:var(--ink);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:var(--s);border:1px solid var(--bd)}
 .meta{font:11px/1.3 var(--mono);color:var(--m);margin-top:6px}.u .meta{color:rgba(255,255,255,.65)}
 pre{margin:8px 0;background:#0a0a0a;color:#f5f5f5;border-radius:10px;padding:12px;overflow-x:auto;position:relative;font:12.5px/1.5 var(--mono)}
 code{font:13px var(--mono);background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}pre code{background:none;padding:0}
 .cp{position:absolute;top:7px;right:7px;background:#222;color:#ccc;border:0;border-radius:5px;padding:3px 8px;font:11px var(--sans);cursor:pointer}
 .drafts{background:var(--s);border:1px solid var(--ink);border-radius:12px;padding:10px 14px;display:none}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
-footer{padding:12px 16px 16px;border-top:1px solid var(--bd);background:var(--bg)}
-.comp{max-width:700px;margin:0 auto;background:var(--s);border:1px solid var(--bd);border-radius:24px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:8px}
-textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:15px/1.45 var(--sans);outline:none;max-height:120px}
-.send{width:34px;height:34px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px var(--sans);cursor:pointer;flex-shrink:0}
+footer{padding:10px 18px 16px;border-top:1px solid var(--bd);background:var(--bg)}
+.agbar{max-width:780px;margin:0 auto 8px;display:flex;gap:6px;align-items:center;overflow-x:auto}
+.ag{background:var(--bg);border:1px solid var(--bd);color:var(--m);padding:4px 11px;border-radius:99px;font:500 12px/1.3 var(--sans);cursor:pointer;white-space:nowrap}.ag.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.comp{max-width:780px;margin:0 auto;background:var(--s);border:1px solid var(--bd);border-radius:24px;padding:6px 7px 6px 16px;display:flex;align-items:flex-end;gap:10px;transition:border-color .15s}.comp:focus-within{border-color:var(--ink)}
+textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:400 15px/22px var(--sans);margin:0;padding:6px 0;max-height:132px;display:block}
+textarea::placeholder{color:var(--m)}
+.send{width:34px;height:34px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px/1 var(--sans);cursor:pointer;flex-shrink:0;display:grid;place-items:center;transition:opacity .15s}.send:hover{opacity:.85}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
-.sheet{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
+.sheet{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px}
 .sheet input,.sheet textarea{background:var(--s);color:var(--ink);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;font:13.5px var(--sans);width:100%}
 .pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer}
 </style></head><body>
 <div class="top">
-  <span class="brand">Kerykon</span>
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" fill="#0a0a0a"/></svg>
+    <span>Kerykon</span>
+  </div>
   <div class="nav">
     <button class="nb" onclick="openSk()">Skills</button>
     <button class="nb" onclick="openHb()">Heartbeat</button>
     <button class="nb" onclick="openCfg()">Config</button>
     <button class="nb" onclick="setTok()">Token</button>
-    <button class="nb" onclick="clr()">Clear</button>
+    <button class="nb" onclick="clr()">New</button>
   </div>
 </div>
 <main id="chat">
   <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
   <div class="hero" id="hero">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" fill="#0a0a0a"/></svg>
     <h1>What’s on today?</h1>
-    <button class="pill" id="st" onclick="cycleAg()">Local Vault · <b>default</b></button>
+    <p class="sub" id="st">Connecting to local vault...</p>
+    <div class="chips">
+      <button class="chip" onclick="askQuick('Summarize what is in my vault')">Check vault</button>
+      <button class="chip" onclick="ag='coder';ref();inp.focus()">Ask @coder</button>
+      <button class="chip" onclick="openSk()">Manage skills</button>
+    </div>
   </div>
 </main>
-<footer><div class="comp"><textarea id="inp" rows="1" placeholder="Ask Kerykon..."></textarea><button class="send" id="sb" onclick="send()">↑</button></div></footer>
+<footer>
+  <div class="agbar" id="agbar"></div>
+  <div class="comp"><textarea id="inp" rows="1" placeholder="Ask Kerykon... (press / to focus)"></textarea><button class="send" id="sb" onclick="send()">↑</button></div>
+</footer>
 <div class="modal" id="sk"><div class="sheet"><div class="top" style="padding:0;border:0"><b>Custom Skills</b><button class="nb" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:80px;overflow:auto;font:12px var(--mono);color:var(--m)"></div><input id="skn" placeholder="skill_name"><input id="sku" placeholder="Optional: raw SKILL.md URL"><textarea id="skc" rows="4" placeholder="Paste Markdown instructions..."></textarea><button class="pbtn" onclick="saveSk()">Save / Import Skill</button></div></div>
 <div class="modal" id="cfg"><div class="sheet"><div class="top" style="padding:0;border:0"><b>~/.kerykon/.env</b><button class="nb" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="8" style="font:12px/1.45 var(--mono)"></textarea><button class="pbtn" onclick="saveCfg()">Save Config</button></div></div>
 <div class="modal" id="hb"><div class="sheet"><div class="top" style="padding:0;border:0"><b>HEARTBEAT.md</b><button class="nb" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="pbtn" onclick="saveHb()">Save</button></div></div>
 <script>
-let ag='',ags=[''],vaultInfo='Local Vault',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
+let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
 const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
-function cycleAg(){ag=ags[(ags.indexOf(ag)+1)%ags.length];inp.placeholder=ag?`Ask @${ag}...`:'Ask Kerykon...';st.innerHTML=`${vaultInfo} · <b>${ag?'@'+ag:'default'}</b>`;}
+function askQuick(t){inp.value=t;send();}
 function add(m,sv=false){hero.style.display='none';const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
 function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);chat.appendChild(hero);hero.style.display='flex';}
 function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
-async function ref(){try{const h=await(await fetch('/health')).json();ags=['',...(h.agents||[])];vaultInfo=`${h.vault.total} vault · ${h.vault.kb} KB`;st.innerHTML=`${vaultInfo} · <b>${ag?'@'+ag:'default'}</b>`;const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="pill" onclick="act(${x.id},'approve')">Approve</button> <button class="pill" onclick="act(${x.id},'reject')">Reject</button></span></div>`).join('');}}catch{st.textContent='Offline';}}
+async function ref(){try{const h=await(await fetch('/health')).json();st.textContent=`${h.vault.total} vault entries · ${h.vault.kb} KB`;agbar.innerHTML=['',...(h.agents||[])].map(a=>`<button class="ag ${a===ag?'on':''}" onclick="ag='${a}';inp.placeholder='${a?'Ask @'+a+'...':'Ask Kerykon...'}';ref()">${a?'@'+a:'default'}</button>`).join('');const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="ag on" onclick="act(${x.id},'approve')">Approve</button> <button class="ag" onclick="act(${x.id},'reject')">Reject</button></span></div>`).join('');}}catch{st.textContent='Gateway offline';}}
 async function act(id,action){await fetch('/approve',{method:'POST',headers:hdr(),body:JSON.stringify({id,action})});ref();}
 async function openSk(){sk.classList.add('open');const r=await fetch('/skills',{headers:hdr()});skl.textContent=r.ok?(await r.json()).skills.join(', '):'Unauthorized';}
 async function saveSk(){const r=await fetch('/skills',{method:'POST',headers:hdr(),body:JSON.stringify({name:skn.value,url:sku.value,content:skc.value})});if(r.ok){skn.value=sku.value=skc.value='';openSk();}}
@@ -98,8 +115,10 @@ async function openCfg(){cfg.classList.add('open');const r=await fetch('/config'
 async function saveCfg(){const r=await fetch('/config',{method:'POST',headers:hdr(),body:JSON.stringify({content:cfgt.value})});if(r.ok)cfg.classList.remove('open');}
 async function openHb(){hb.classList.add('open');const r=await fetch('/heartbeat',{headers:hdr()});hbt.value=r.ok?(await r.json()).content:'Unauthorized';}
 async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),body:JSON.stringify({content:hbt.value})});hb.classList.remove('open');}
-async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
+async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';inp.style.height='auto';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
+inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();inp.focus();}});
 hist.forEach(m=>add(m));ref();setInterval(ref,15000);
 </script></body></html>"""
 
