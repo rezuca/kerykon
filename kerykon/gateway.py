@@ -36,7 +36,7 @@ CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 :root{--bg:#fff;--s:#f6f6f6;--bd:#e5e5e5;--ink:#0a0a0a;--m:#6e6e6e;--sans:"Inter",-apple-system,sans-serif;--serif:"Instrument Serif",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus,input:focus,textarea:focus{outline:none}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
 .top{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd)}
 .brand{font:500 20px/1 var(--serif);letter-spacing:.2px}
 .nav{display:flex;gap:14px;align-items:center}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:4px 0;cursor:pointer}.nb:hover{color:var(--ink)}
