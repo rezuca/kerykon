@@ -93,8 +93,8 @@ def confirm(title: str, default: bool = True) -> bool:
         while True:
             if drawn: sys.stdout.write(f"\033[{drawn}A\033[J")
             buf = [f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{t}{RESET}" for i, t in enumerate(t_lines)]
-            y = f"{GREEN}◉{RESET} {BOLD}Yes{RESET}" if val else f"{DIM}◯ Yes{RESET}"
-            n = f"{GREEN}◉{RESET} {BOLD}No{RESET}" if not val else f"{DIM}◯ No{RESET}"
+            y = f"{GREEN}◉{RESET} {BOLD}Yes{RESET}" if val else f"{DIM}◦ Yes{RESET}"
+            n = f"{GREEN}◉{RESET} {BOLD}No{RESET}" if not val else f"{DIM}◦ No{RESET}"
             buf += [f"{RAIL}  {y} {DIM}/{RESET} {n}", FOOT]
             drawn = len(buf)
             sys.stdout.write("\n".join(buf) + "\n"); sys.stdout.flush()
@@ -159,7 +159,7 @@ def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
                 buf.append(f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{tl}{RESET}")
             max_w = _width() - 8
             for i, (lbl, desc) in enumerate(options):
-                dot = f"{GREEN}◉{RESET}" if i == idx else f"{DIM}◯{RESET}"
+                dot = f"{GREEN}◉{RESET}" if i == idx else f"{DIM}◦{RESET}"
                 name = f"{BOLD}{lbl}{RESET}" if i == idx else f"{DIM}{lbl}{RESET}"
                 line = f"{RAIL}  {dot} {name}"
                 if desc and len(lbl) + len(desc) + 5 <= max_w:
