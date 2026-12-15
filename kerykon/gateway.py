@@ -338,6 +338,12 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
 
         if method == "GET" and path == "/drafts":
             _http_reply(writer, 200, json.dumps({"drafts": _get_drafts()}))
+        elif method == "GET" and path == "/history":
+            try:
+                rows = DB.execute("SELECT role, content FROM history ORDER BY id DESC LIMIT 30").fetchall()
+                _http_reply(writer, 200, json.dumps({"messages": [{"r": "u" if r == "user" else "b", "t": c} for r, c in reversed(rows) if c]}))
+            except Exception:
+                _http_reply(writer, 200, json.dumps({"messages": []}))
         elif method == "GET" and path == "/skills":
             SKILLS.mkdir(parents=True, exist_ok=True)
             _http_reply(writer, 200, json.dumps({"skills": sorted(p.stem for p in SKILLS.glob("*.md"))}))
