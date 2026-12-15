@@ -440,6 +440,26 @@ def run_onboard() -> int:
     if not env.get("KERYKON_GATEWAY_TOKEN"):
         env["KERYKON_GATEWAY_TOKEN"] = secrets.token_hex(16)
 
+    uname = ask_text("Your name (for USER.md, optional)", default="")
+    if uname:
+        udir = Path.home() / ".kerykon"
+        udir.mkdir(parents=True, exist_ok=True)
+        (udir / "USER.md").write_text(f"# User\nName: {uname}\n", encoding="utf-8")
+
+    hooks = multi_pick(
+        "Enable hooks?",
+        [
+            ("boot-md", "Load SOUL.md & HEARTBEAT.md on boot", True),
+            ("command-logger", "Log tool & shell runs", True),
+            ("session-memory", "Auto-save chats to FTS5 vault", True),
+        ],
+    )
+    env["KERYKON_HOOKS"] = ",".join(hooks)
+
+    if confirm("Start background daemon now?", default=False):
+        from kerykon.daemon import daemon_cmd
+        daemon_cmd(["start"])
+        print(f"{RAIL}")
     if mode == 1:
         sk = pick("Configure skills & tools?", [("Enable all built-in (47 tools)", "Recommended"), ("Keep current", "")], default=0)
         if sk == 0:
