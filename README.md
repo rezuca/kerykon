@@ -173,3 +173,7 @@ codex mcp add kerykon -- kerykon mcp
 ## License
 
 MIT — see [LICENSE](LICENSE). Built by **Rishad Alam ([rezuca](https://github.com/rezuca))**.
+
+## Always-On Gateway & Control UI
+
+Run `kerykon gateway` and open `http://127.0.0.1:18789/ui` for the Web Control UI, `@coder`/`@ops`/`@researcher` routing, `HEARTBEAT.md` check-ins, `/approve`, and Telegram/Discord/Slack/ntfy.sh alerts.

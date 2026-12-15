@@ -31,74 +31,44 @@ DEFAULT_AGENTS = {
     "ops.md": "You are Kerykon Ops. Focus on Termux, Linux, git, process management, and safe reversible shell diagnostics.",
 }
 
-CONTROL_UI_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kerykon Control UI</title>
-<style>
-  :root{--bg:#0b0d12;--card:#131722;--bd:#23293a;--tx:#e6edf7;--mut:#8b95a7;--acc:#ff6b3d;--ok:#22c55e;--bad:#ef4444}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;height:100dvh}
-  header{padding:12px 16px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card)}
-  .brand{font-weight:700;letter-spacing:.4px} .pill{font-size:12px;padding:3px 8px;border-radius:99px;background:#1c2231;color:var(--mut);border:1px solid var(--bd)}
-  main{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;max-width:860px;width:100%;margin:0 auto}
-  .msg{padding:10px 13px;border-radius:12px;max-width:88%;white-space:pre-wrap;word-break:break-word}
-  .user{align-self:flex-end;background:var(--acc);color:#fff}
-  .bot{align-self:flex-start;background:var(--card);border:1px solid var(--bd)}
-  .meta{font-size:11px;color:var(--mut);margin-top:4px}
-  .drafts{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;display:none}
-  .draft-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--bd)}
-  .draft-row:first-child{border-top:0}
-  footer{padding:10px 14px;border-top:1px solid var(--bd);background:var(--card);display:flex;gap:8px;flex-wrap:wrap;max-width:860px;width:100%;margin:0 auto}
-  select,input,button{background:#0f131d;color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;font:inherit}
-  input{flex:1;min-width:160px} button{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;cursor:pointer}
-  .btn-sm{padding:4px 9px;font-size:12px;border-radius:7px} .ok{background:var(--ok);border-color:var(--ok)} .bad{background:var(--bad);border-color:var(--bad)}
+CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon UI</title><style>
+:root{--bg:#090b10;--s:#111520;--s2:#181d2c;--bd:#232a3b;--tx:#eef2f9;--m:#8a94a8;--a:#ff6b3d;--ok:#22c55e;--bad:#ef4444;--mono:ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+header{padding:10px 14px;background:var(--s);border-bottom:1px solid var(--bd);display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:var(--m);display:inline-block}.dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.btn{background:var(--s2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer}
+.pills{display:flex;gap:6px;overflow-x:auto}.pill{padding:4px 10px;border-radius:99px;font-size:12px;border:1px solid var(--bd);background:var(--s2);color:var(--m);cursor:pointer;white-space:nowrap}
+.pill.on{background:rgba(255,107,61,.16);border-color:var(--a);color:#ff8b66;font-weight:600}
+main{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-width:820px;width:100%;margin:0 auto}
+.msg{padding:10px 13px;border-radius:14px;max-width:90%;word-break:break-word}.u{align-self:flex-end;background:var(--a);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:var(--s);border:1px solid var(--bd)}
+.meta{font-size:11px;color:var(--m);margin-top:5px}pre{margin:6px 0;background:#06080c;border:1px solid var(--bd);border-radius:9px;padding:9px;overflow-x:auto;position:relative;font:12px/1.4 var(--mono)}
+.cp{position:absolute;top:5px;right:5px;background:var(--s2);color:var(--m);border:1px solid var(--bd);border-radius:5px;padding:2px 6px;font-size:11px;cursor:pointer}
+footer{padding:10px 14px;background:var(--s);border-top:1px solid var(--bd);display:flex;gap:8px}
+textarea{flex:1;resize:none;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;font:inherit;outline:none}
+.send{background:var(--a);color:#fff;border:0;border-radius:10px;padding:0 15px;font-weight:600;cursor:pointer}
+.drafts{background:var(--s);border:1px solid var(--a);border-radius:10px;padding:9px 12px;display:none}.dr{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:1px solid var(--bd);gap:6px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px}.modal.open{display:flex}
+.sheet{background:var(--s);border:1px solid var(--bd);border-radius:12px;padding:14px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:8px}
 </style></head><body>
-<header>
-  <div><span class="brand">KERYKON</span> <span class="pill" id="stats">connecting...</span></div>
-  <div style="display:flex;gap:6px;align-items:center">
-    <select id="agent"><option value="">default</option></select>
-    <button class="btn-sm" style="background:#1c2231;border-color:var(--bd)" onclick="setTok()">Token</button>
-  </div>
-</header>
-<main id="chat">
-  <div class="drafts" id="draftsBox"><strong>Pending Drafts</strong><div id="draftsList"></div></div>
-</main>
-<footer>
-  <input id="inp" placeholder="Ask Kerykon or route to @agent..." onkeydown="if(event.key==='Enter')send()">
-  <button onclick="send()">Send</button>
-</footer>
+<header><div class="row"><div><span class="dot" id="dot"></span> <b>KERYKON</b> <span id="st" style="font-size:12px;color:var(--m)">...</span></div><div style="display:flex;gap:5px"><button class="btn" onclick="openHb()">Heartbeat</button><button class="btn" onclick="setTok()">Token</button><button class="btn" onclick="clr()">Clear</button></div></div><div class="pills" id="pills"></div></header>
+<main id="chat"><div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div></main>
+<footer><textarea id="inp" rows="1" placeholder="Ask Kerykon..."></textarea><button class="send" id="sb" onclick="send()">Send</button></footer>
+<div class="modal" id="hb"><div class="sheet"><div class="row"><b>HEARTBEAT.md</b><button class="btn" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="send" style="padding:8px" onclick="saveHb()">Save</button></div></div>
 <script>
-const hdrs=()=> {const t=localStorage.getItem('kerykon_tok')||''; return t?{'Authorization':'Bearer '+t,'Content-Type':'application/json'}:{'Content-Type':'application/json'};};
-function setTok(){const t=prompt('Gateway Bearer Token (leave blank if none):',localStorage.getItem('kerykon_tok')||''); if(t!==null){localStorage.setItem('kerykon_tok',t.trim()); refresh();}}
-function addMsg(cls,txt,meta=''){const c=document.getElementById('chat'),d=document.createElement('div');d.className='msg '+cls;d.textContent=txt;if(meta){const m=document.createElement('div');m.className='meta';m.textContent=meta;d.appendChild(m);}c.appendChild(d);c.scrollTop=c.scrollHeight;}
-async function refresh(){
-  try{
-    const h=await (await fetch('/health')).json();
-    document.getElementById('stats').textContent=`${h.vault.facts} facts · ${h.vault.kb} KB`;
-    const sel=document.getElementById('agent'),cur=sel.value;
-    sel.innerHTML='<option value="">default</option>'+(h.agents||[]).map(a=>`<option value="${a}">@${a}</option>`).join('');
-    sel.value=cur;
-    const dr=await fetch('/drafts',{headers:hdrs()});
-    if(dr.ok){
-      const dj=await dr.json(),box=document.getElementById('draftsBox'),list=document.getElementById('draftsList');
-      if((dj.drafts||[]).length){
-        box.style.display='block';
-        list.innerHTML=dj.drafts.map(x=>`<div class="draft-row"><span>#${x.id}: ${x.summary||x.tool||JSON.stringify(x)}</span><span style="display:flex;gap:4px"><button class="btn-sm ok" onclick="act(${x.id},'approve')">Approve</button><button class="btn-sm bad" onclick="act(${x.id},'reject')">Reject</button></span></div>`).join('');
-      } else box.style.display='none';
-    }
-  }catch(e){document.getElementById('stats').textContent='offline';}
-}
-async function act(id,action){await fetch('/approve',{method:'POST',headers:hdrs(),body:JSON.stringify({id,action})}); refresh();}
-async function send(){
-  const inp=document.getElementById('inp'),p=inp.value.trim(); if(!p)return; inp.value='';
-  const ag=document.getElementById('agent').value;
-  addMsg('user',ag?`@${ag} ${p}`:p);
-  const r=await fetch('/ask',{method:'POST',headers:hdrs(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})});
-  const j=await r.json();
-  if(!r.ok){addMsg('bot','Error: '+(j.error||r.status));return;}
-  addMsg('bot',j.reply||'(empty)',j.agent?`@${j.agent}`:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0} tok`);
-  refresh();
-}
-refresh(); setInterval(refresh,15000);
+let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
+const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
+function add(m,sv=false){const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
+function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);}
+function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
+async function ref(){try{const h=await(await fetch('/health')).json();dot.classList.add('on');st.textContent=`${h.vault.facts} facts · ${h.vault.kb} KB`;pills.innerHTML=['',...(h.agents||[])].map(a=>`<button class="pill ${a===ag?'on':''}" onclick="ag='${a}';ref()">${a?'@'+a:'default'}</button>`).join('');const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="btn" style="background:var(--ok)" onclick="act(${x.id},'approve')">OK</button> <button class="btn" style="background:var(--bad)" onclick="act(${x.id},'reject')">No</button></span></div>`).join('');}}catch{dot.classList.remove('on');st.textContent='offline';}}
+async function act(id,action){await fetch('/approve',{method:'POST',headers:hdr(),body:JSON.stringify({id,action})});ref();}
+async function openHb(){hb.classList.add('open');const r=await fetch('/heartbeat',{headers:hdr()});hbt.value=r.ok?(await r.json()).content:'Unauthorized';}
+async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),body:JSON.stringify({content:hbt.value})});hb.classList.remove('open');}
+async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+hist.forEach(m=>add(m));ref();setInterval(ref,15000);
 </script></body></html>"""
 
 
@@ -282,6 +252,12 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
 
         if method == "GET" and path == "/drafts":
             _http_reply(writer, 200, json.dumps({"drafts": _get_drafts()}))
+        elif method == "GET" and path == "/heartbeat":
+            hb = HOME / "HEARTBEAT.md"
+            _http_reply(writer, 200, json.dumps({"content": hb.read_text(encoding="utf-8") if hb.exists() else ""}))
+        elif method == "POST" and path == "/heartbeat":
+            (HOME / "HEARTBEAT.md").write_text(str(json.loads(body or "{}").get("content", "")), encoding="utf-8")
+            _http_reply(writer, 200, json.dumps({"ok": True}))
         elif method == "POST" and path == "/approve":
             data = json.loads(body or "{}")
             did = int(data.get("id", 0))
