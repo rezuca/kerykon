@@ -108,10 +108,6 @@ def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
                 if desc and len(lbl) + len(desc) + 5 <= max_w:
                     line += f" {DIM}· {desc}{RESET}"
                 buf.append(line)
-            if len(options) <= 9:
-                buf.append(f"{RAIL}  {DIM}↑/↓ or 1-{len(options)} · Enter{RESET}")
-            else:
-                buf.append(f"{RAIL}  {DIM}↑/↓ · Enter{RESET}")
             drawn = len(buf)
             sys.stdout.write("\n".join(buf) + "\n")
             sys.stdout.flush()
