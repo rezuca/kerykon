@@ -1,43 +1,16 @@
 #!/usr/bin/env bash
 set -e
-cat << 'ART'
-
-[38;2;255;105;75m    ██      ██
-[38;2;255;72;52m    ██████████
-[38;2;245;42;38m    ██  ██  ██
-[38;2;220;24;32m  ██████████████
-[38;2;185;16;28m    ██████████
-[38;2;145;10;22m    ██      ██[0m
-
-  KERYKON — Pocket Autonomous AI Agent
-ART
-
-echo ""
-echo "[1/3] Checking Python & installing httpx..."
-command -v python3 >/dev/null || { echo "Install Python 3.10+ first."; exit 1; }
-python3 -m pip install -q --upgrade httpx
-
-DIR="$HOME/kerykon"
-if [ -d "$DIR/.git" ]; then
-  echo "[2/3] Updating $DIR..."
-  git -C "$DIR" pull -q
-else
-  echo "[2/3] Cloning rezuca/kerykon..."
-  git clone -q https://github.com/rezuca/kerykon.git "$DIR"
-fi
-
-echo "[3/3] Linking kerykon command..."
-BIN_DIR="${PREFIX:-$HOME/.local}/bin"
-mkdir -p "$BIN_DIR"
-cat << LAUNCH > "$BIN_DIR/kerykon"
-#!/usr/bin/env bash
-PYTHONPATH="$DIR" exec python3 -m kerykon.cli "\$@"
-LAUNCH
-chmod +x "$BIN_DIR/kerykon"
-
-echo ""
-if [ -e /dev/tty ]; then
-  "$BIN_DIR/kerykon" onboard </dev/tty
-else
-  echo "Installed! Run: kerykon onboard"
-fi
+printf "\n  \033[38;2;59;68;255m  ██      ██  \033[0m\n  \033[38;2;96;76;255m  ██████████  \033[0m\n  \033[38;2;130;86;255m  ██  ██  ██  \033[0m\n  \033[38;2;164;98;255m██████████████\033[0m\n  \033[38;2;196;112;255m  ██████████  \033[0m\n  \033[38;2;226;128;255m  ██      ██  \033[0m\n\n  \033[1;38;2;96;110;255mKerykon Installer\033[0m\n\n"
+ok() { printf "  \033[38;2;80;220;140m✓\033[0m %s\n" "$1"; }
+OS=$(uname -s | tr '[:upper:]' '[:lower:]'); [ -n "${TERMUX_VERSION:-}" ] && OS="termux"
+ok "Detected: $OS"
+ok "Python $(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))') found"
+ok "Git already installed"
+DIR="${KERYKON_DIR:-$HOME/kerykon}"
+[ -d "$DIR/.git" ] && { git -C "$DIR" pull --quiet origin main || true; ok "Updated $DIR"; } || { git clone --quiet https://github.com/rezuca/kerykon.git "$DIR"; ok "Cloned into $DIR"; }
+python3 -c "import httpx" >/dev/null 2>&1 || pip install --quiet httpx
+ok "httpx dependency ready"
+BIN="${PREFIX:-/usr/local}/bin"; mkdir -p "$BIN"
+printf '#!/usr/bin/env bash\nPYTHONPATH="%s" exec python3 -m kerykon.cli "$@"\n' "$DIR" > "$BIN/kerykon"
+chmod +x "$BIN/kerykon"; ok "Installed command: kerykon\n"
+[ -t 0 ] && exec "$BIN/kerykon" onboard

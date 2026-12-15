@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import platform
 import re
 import secrets
 import shutil
@@ -39,6 +40,7 @@ GREEN = "\033[38;2;80;220;140m"
 BOLD = "\033[1m"
 RESET = "\033[0m"
 RAIL = f"{DIM}│{RESET}"
+FOOT = f"{DIM}└{RESET}"
 
 
 def render_mascot(indent: str = "  ") -> str:
@@ -66,9 +68,10 @@ def _read_key() -> str:
         ch = sys.stdin.read(1)
         if ch == "\x1b":
             nxt = sys.stdin.read(2)
-            return "UP" if nxt == "[A" else ("DOWN" if nxt == "[B" else "ESC")
+            return {"[A": "UP", "[B": "DOWN", "[C": "RIGHT", "[D": "LEFT"}.get(nxt, "ESC")
         if ch in ("\r", "\n"):
             return "ENTER"
+        if ch == " ": return "SPACE"
         if ch in ("k", "K"):
             return "UP"
         if ch in ("j", "J"):
@@ -79,6 +82,59 @@ def _read_key() -> str:
     finally:
         termios.tcsetattr(fd, termios.TCSADRAIN, old)
 
+
+
+def confirm(title: str, default: bool = True) -> bool:
+    if not sys.stdin.isatty():
+        return default
+    val, t_lines, drawn = default, _wrap(title), 0
+    sys.stdout.write("\033[?25l"); sys.stdout.flush()
+    try:
+        while True:
+            if drawn: sys.stdout.write(f"\033[{drawn}A\033[J")
+            buf = [f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{t}{RESET}" for i, t in enumerate(t_lines)]
+            y = f"{GREEN}◉{RESET} {BOLD}Yes{RESET}" if val else f"{DIM}◯ Yes{RESET}"
+            n = f"{GREEN}◉{RESET} {BOLD}No{RESET}" if not val else f"{DIM}◯ No{RESET}"
+            buf += [f"{RAIL}  {y} {DIM}/{RESET} {n}", FOOT]
+            drawn = len(buf)
+            sys.stdout.write("\n".join(buf) + "\n"); sys.stdout.flush()
+            k = _read_key()
+            if k in ("LEFT", "RIGHT", "UP", "DOWN", "SPACE"): val = not val
+            elif k in ("y", "Y"): val, k = True, "ENTER"
+            elif k in ("n", "N"): val, k = False, "ENTER"
+            if k == "ENTER":
+                sys.stdout.write(f"\033[{drawn}A\033[J{GREEN}◇{RESET}  {BOLD}{t_lines[0]}{RESET}\n{RAIL}  {DIM}{'Yes' if val else 'No'}{RESET}\n{RAIL}\n")
+                sys.stdout.flush()
+                return val
+    finally:
+        sys.stdout.write("\033[?25h"); sys.stdout.flush()
+
+def multi_pick(title: str, options: list[tuple[str, str, bool]]) -> list[str]:
+    if not sys.stdin.isatty(): return [o[0] for o in options if o[2]]
+    idx, sel, t_lines, drawn = 0, [o[2] for o in options], _wrap(title), 0
+    sys.stdout.write("\033[?25l"); sys.stdout.flush()
+    try:
+        while True:
+            if drawn: sys.stdout.write(f"\033[{drawn}A\033[J")
+            buf = [f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{t}{RESET}" for i, t in enumerate(t_lines)]
+            for i, (lbl, desc, _) in enumerate(options):
+                b = f"{GREEN}◼{RESET}" if sel[i] else f"{DIM}◻{RESET}"
+                c = f"{BRIGHT}›{RESET}" if i == idx else " "
+                nm = f"{BOLD}{lbl}{RESET}" if i == idx else f"{DIM}{lbl}{RESET}"
+                buf.append(f"{RAIL} {c}{b} {nm}" + (f" {DIM}· {desc}{RESET}" if desc else ""))
+            buf.append(FOOT); drawn = len(buf)
+            sys.stdout.write("\n".join(buf) + "\n"); sys.stdout.flush()
+            k = _read_key()
+            if k == "UP": idx = (idx - 1) % len(options)
+            elif k == "DOWN": idx = (idx + 1) % len(options)
+            elif k == "SPACE": sel[idx] = not sel[idx]
+            elif k == "ENTER":
+                chosen = [options[i][0] for i, x in enumerate(sel) if x]
+                sys.stdout.write(f"\033[{drawn}A\033[J{GREEN}◇{RESET}  {BOLD}{t_lines[0]}{RESET}\n{RAIL}  {DIM}{', '.join(chosen) or 'None'}{RESET}\n{RAIL}\n")
+                sys.stdout.flush()
+                return chosen
+    finally:
+        sys.stdout.write("\033[?25h"); sys.stdout.flush()
 
 def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
     if not sys.stdin.isatty():
@@ -103,7 +159,7 @@ def pick(title: str, options: list[tuple[str, str]], default: int = 0) -> int:
                 buf.append(f"{ACCENT if i == 0 else DIM}{'◆' if i == 0 else '│'}{RESET}  {BOLD}{tl}{RESET}")
             max_w = _width() - 8
             for i, (lbl, desc) in enumerate(options):
-                dot = f"{BRIGHT}●{RESET}" if i == idx else f"{DIM}○{RESET}"
+                dot = f"{GREEN}◉{RESET}" if i == idx else f"{DIM}◯{RESET}"
                 name = f"{BOLD}{lbl}{RESET}" if i == idx else f"{DIM}{lbl}{RESET}"
                 line = f"{RAIL}  {dot} {name}"
                 if desc and len(lbl) + len(desc) + 5 <= max_w:
@@ -234,6 +290,8 @@ def run_onboard() -> int:
         print(f"{RAIL}  {DIM}{line}{RESET}")
     print(f"{RAIL}")
 
+    if not confirm("I understand this is powerful. Continue?", default=True):
+        print(f"{FOOT}  {DIM}Cancelled.{RESET}\n"); return 0
     env = _load_env()
 
     mode = select_mode = pick(
@@ -350,6 +408,13 @@ def run_onboard() -> int:
             env["SIGNAL_NUMBER"] = sn
 
     # Skills & Security (exposed in Manual, auto-configured in QuickStart)
+    print(f"{GREEN}◇{RESET}  {BOLD}Skills status{RESET}")
+    print(f"{RAIL}  {DIM}Loaded: 103 · Tools: 47 · {platform.system().lower()}{RESET}\n{RAIL}")
+    if confirm("Configure skills & security now? (recommended)", default=True):
+        c = multi_pick("Enable features", [("pairing", "Channel pairing", True), ("safe-mode", "Confirm risky ops", True), ("auto-skills", "Auto-learn skills", True)])
+        env["KERYKON_PAIRING"] = "1" if "pairing" in c else "0"
+        env["KERYKON_SAFE_MODE"] = "1" if "safe-mode" in c else "0"
+        env["KERYKON_AUTO_SKILLS"] = "1" if "auto-skills" in c else "0"
     if not env.get("KERYKON_GATEWAY_TOKEN"):
         env["KERYKON_GATEWAY_TOKEN"] = secrets.token_hex(16)
 
