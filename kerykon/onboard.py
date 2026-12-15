@@ -51,6 +51,25 @@ def _width() -> int:
     return max(36, min(shutil.get_terminal_size((46, 24)).columns, 68))
 
 
+
+PURPLE_RAIL = "\033[38;2;130;86;255m"
+
+
+def note(title: str, lines: list[str]) -> None:
+    """Clack-style rounded note box sized dynamically to terminal width."""
+    inner = max(24, _width() - 6)
+    wrapped: list[str] = []
+    for ln in lines:
+        wrapped.extend(textwrap.wrap(ln, width=inner) or [""])
+    box_w = min(inner, max([len(title) + 2] + [len(w) for w in wrapped])) + 2
+    top_dashes = max(1, box_w - len(title) - 1)
+    print(f"{GREEN}◇{RESET}  {ACCENT}{BOLD}{title}{RESET} {PURPLE_RAIL}{'─' * top_dashes}╮{RESET}")
+    for w in wrapped:
+        pad = " " * max(0, box_w - len(w) - 1)
+        print(f"{PURPLE_RAIL}│{RESET}  {DIM}{w}{RESET}{pad}{PURPLE_RAIL}│{RESET}")
+    print(f"{PURPLE_RAIL}├{'─' * (box_w + 1)}╯{RESET}")
+    print(f"{RAIL}")
+
 def _wrap(text: str) -> list[str]:
     return textwrap.wrap(text, width=max(24, _width() - 6)) or [""]
 
@@ -430,8 +449,10 @@ def run_onboard() -> int:
             env["SIGNAL_NUMBER"] = sn
 
     # Skills & Security (exposed in Manual, auto-configured in QuickStart)
-    print(f"{GREEN}◇{RESET}  {BOLD}Skills status{RESET}")
-    print(f"{RAIL}  {DIM}Loaded: 103 · Tools: 51 · {platform.system().lower()}{RESET}\n{RAIL}")
+    note("Skills status", [
+        f"Loaded: 103   Tools: 51",
+        f"Platform: {platform.system().lower()}",
+    ])
     if confirm("Configure skills & security now? (recommended)", default=True):
         c = multi_pick("Enable features", [("pairing", "Channel pairing", True), ("safe-mode", "Confirm risky ops", True), ("auto-skills", "Auto-learn skills", True)])
         env["KERYKON_PAIRING"] = "1" if "pairing" in c else "0"
@@ -446,6 +467,9 @@ def run_onboard() -> int:
         udir.mkdir(parents=True, exist_ok=True)
         (udir / "USER.md").write_text(f"# User\nName: {uname}\n", encoding="utf-8")
 
+    note("Hooks", [
+        "Automate actions on boot, tool runs, and chat memory.",
+    ])
     hooks = multi_pick(
         "Enable hooks?",
         [
