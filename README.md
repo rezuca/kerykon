@@ -1,3 +1,9 @@
+## Quick Install (1 Line)
+
+```bash
+curl -sSL [https://raw.githubusercontent.com/rezuca/kerykon/main/install.sh](https://raw.githubusercontent.com/rezuca/kerykon/main/install.sh) | bash
+```
+
 
 **Kerykon** is a 1-dependency (`httpx`) mobile-first Python CLI personal AI agent for Termux, Linux, macOS, and Windows. It includes **multi-model `20b`/`120b` smart routing** (with `429` auto-fallback and `gpt-oss-20b` auto-compaction), **self-writing skills (`auto_learn_skill` -> `auto_*.md`)** alongside 102+ lazy-loaded `SKILLS.md` skills, a **stdio MCP server (`kerykon mcp`)** for Claude Code & Codex, **`run_sandbox` / `/rollback` / `/heal`** guardrails, and **Telegram / WhatsApp** bot automation backed by a local SQLite `WAL + FTS5` vault.
 

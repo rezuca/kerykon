@@ -38,7 +38,7 @@ async def _run_bot():
                         if code == 409:
                             print("Error: Another kerykon bot is already running (run: pkill -f \"kerykon bot\")"); return
                         print(f"Telegram error: {r.get('description', 'Unknown error')}")
-                        await asyncio.sleep(3); continue
+                        await asyncio.sleep(20); continue
                     for u in r.get("result", []):
                         offset = u["update_id"] + 1
                         msg = u.get("message") or {}
@@ -58,7 +58,7 @@ async def _run_bot():
                             await http.post(f"{api}/sendMessage", json={"chat_id": cid, "text": reply[i:i+4000]})
                 except Exception as e:
                     print(f"Poll error: {_friendly_err(e)}")
-                    await asyncio.sleep(3)
+                    await asyncio.sleep(20)
         finally:
             sched.cancel()
 
