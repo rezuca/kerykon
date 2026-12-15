@@ -62,6 +62,9 @@ def main():
 def _main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "setup": run_setup(); return
+    if cmd == "onboard":
+        from kerykon.onboard import run_onboard
+        run_onboard(); return
     load_env()
     if cmd == "doctor": doctor(); return
     if cmd == "mcp":

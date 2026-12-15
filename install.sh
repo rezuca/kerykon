@@ -2,12 +2,12 @@
 set -e
 cat << 'ART'
 
-    ██      ██
-    ██████████
-    ██  ██  ██
-  ██████████████
-    ██████████
-    ██      ██
+[38;2;255;105;75m    ██      ██
+[38;2;255;72;52m    ██████████
+[38;2;245;42;38m    ██  ██  ██
+[38;2;220;24;32m  ██████████████
+[38;2;185;16;28m    ██████████
+[38;2;145;10;22m    ██      ██[0m
 
   KERYKON — Pocket Autonomous AI Agent
 ART
@@ -36,4 +36,8 @@ LAUNCH
 chmod +x "$BIN_DIR/kerykon"
 
 echo ""
-echo "Installed! Run 'kerykon setup' (first time) or 'kerykon gateway' to start."
+if [ -e /dev/tty ]; then
+  "$BIN_DIR/kerykon" onboard </dev/tty
+else
+  echo "Installed! Run: kerykon onboard"
+fi
