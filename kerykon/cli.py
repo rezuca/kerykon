@@ -67,6 +67,9 @@ def _main():
     if cmd == "mcp":
         from kerykon.mcp_server import run_mcp
         run_mcp(); return
+    if cmd == "gateway":
+        from kerykon.gateway import run_gateway
+        asyncio.run(run_gateway()); return
     if cmd == "bot":
         from kerykon.bot import run_bot
         asyncio.run(run_bot()); return

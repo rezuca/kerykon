@@ -19,10 +19,19 @@ async def _call_worker(client: httpx.AsyncClient, msgs: list, max_tokens: int = 
     r.raise_for_status()
     return r.json()
 
-async def run_subagent(task: str, client: httpx.AsyncClient, db, home: Path) -> str:
+async def run_subagent(task: str, client: httpx.AsyncClient, db, home: Path, agent: str = "") -> str:
+    if not agent and task.startswith("@"):
+        head, _, rest = task[1:].partition(" ")
+        if (home / "agents" / f"{head}.md").exists():
+            agent, task = head, rest.strip() or task
+    persona = "You are a fast Kerykon subagent worker. Be concise, accurate, and return only actionable findings."
+    if agent:
+        ap = home / "agents" / f"{agent}.md"
+        if ap.exists():
+            persona = ap.read_text(encoding="utf-8").strip()
     ctx = recall(db, task, limit=4)
     msgs = [
-        {"role": "system", "content": f"You are a fast Kerykon subagent worker. Be concise, accurate, and return only actionable findings.\nVault context:\n{ctx}"},
+        {"role": "system", "content": f"{persona}\nVault context:\n{ctx}"},
         {"role": "user", "content": task},
     ]
     data = await _call_worker(client, msgs, max_tokens=800)
