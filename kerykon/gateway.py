@@ -32,78 +32,61 @@ DEFAULT_AGENTS = {
     "ops.md": "You are Kerykon Ops. Focus on Termux, Linux, git, process management, and safe reversible shell diagnostics.",
 }
 
-CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title><style>
-:root{--bg:#141413;--s:#1f1e1c;--s2:#2a2926;--bd:#2f2e2a;--tx:#f3f2ed;--m:#9b9990;--a:#d97757;--mono:ui-monospace,Menlo,monospace}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-.top{padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
-.ibtn{width:40px;height:40px;border-radius:50%;background:var(--s);border:1px solid var(--bd);color:var(--tx);display:grid;place-items:center;cursor:pointer;font-size:16px}
-.ibtn:active{opacity:.7}
-.card{flex:1;margin:0 8px;background:var(--s);border:1px solid var(--bd);border-radius:26px;display:flex;flex-direction:column;overflow:hidden;position:relative}
-main{flex:1;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:14px;max-width:740px;width:100%;margin:0 auto}
-.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:20px}
-.hero h1{margin:0;font:400 24px/1.25 Georgia,"Times New Roman",serif;letter-spacing:-.2px;color:var(--tx)}
-.pill{background:var(--s2);border:1px solid var(--bd);color:var(--m);padding:6px 14px;border-radius:99px;font-size:12.5px;cursor:pointer}
-.pill b{color:var(--tx);font-weight:600}
-.msg{padding:11px 14px;border-radius:18px;max-width:88%;word-break:break-word;font-size:14.5px}
-.u{align-self:flex-end;background:var(--s2);border:1px solid var(--bd);color:var(--tx);white-space:pre-wrap}
-.b{align-self:flex-start;background:transparent;padding:4px 2px}
-.meta{font-size:11px;color:var(--m);margin-top:5px}
-pre{margin:8px 0;background:#111110;border:1px solid var(--bd);border-radius:12px;padding:11px;overflow-x:auto;position:relative;font:12.5px/1.45 var(--mono)}
-code{font-family:var(--mono);font-size:13px;background:var(--s2);padding:1px 5px;border-radius:5px}pre code{background:none;padding:0}
-.cp{position:absolute;top:6px;right:6px;background:var(--s2);color:var(--m);border:1px solid var(--bd);border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}
-.drafts{background:var(--bg);border:1px solid var(--a);border-radius:14px;padding:10px 12px;display:none}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
-.comp-wrap{padding:10px 12px 4px}
-.comp{background:var(--s2);border:1px solid var(--bd);border-radius:28px;padding:6px 8px;display:flex;align-items:center;gap:8px;max-width:740px;margin:0 auto}
-.cbtn{width:34px;height:34px;border-radius:50%;border:0;background:transparent;color:var(--tx);font-size:18px;cursor:pointer;display:grid;place-items:center;flex-shrink:0}
-.send{background:var(--tx);color:var(--bg);font-size:15px;font-weight:700}
-textarea{flex:1;resize:none;background:transparent;border:0;color:var(--tx);font:15px/1.4 inherit;outline:none;padding:6px 2px;max-height:110px}
-.dock{padding:8px 24px 12px;display:flex;justify-content:space-around;align-items:center;max-width:500px;width:100%;margin:0 auto}
-.dbtn{background:transparent;border:0;color:var(--m);padding:8px 16px;border-radius:99px;cursor:pointer;font-size:12.5px;display:flex;align-items:center;gap:6px}
-.dbtn.on{background:var(--s2);color:var(--tx);font-weight:600}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
-.sheet{background:var(--s);border:1px solid var(--bd);border-radius:20px;padding:16px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
-.sheet input,.sheet textarea{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:9px 11px;font:13.5px/1.45 inherit;width:100%}
-.pbtn{background:var(--a);color:#fff;border:0;border-radius:12px;padding:10px;font-weight:600;cursor:pointer}
+CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#fff;--s:#f6f6f6;--bd:#e5e5e5;--ink:#0a0a0a;--m:#6e6e6e;--sans:"Inter",-apple-system,sans-serif;--serif:"Instrument Serif",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased}
+.top{padding:14px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--bd)}
+.brand{font:500 20px/1 var(--serif);letter-spacing:.2px}
+.nav{display:flex;gap:14px;align-items:center}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:4px 0;cursor:pointer}.nb:hover{color:var(--ink)}
+main{flex:1;overflow-y:auto;padding:20px 18px;display:flex;flex-direction:column;gap:14px;max-width:700px;width:100%;margin:0 auto}
+.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.hero h1{margin:0;font:400 36px/1.15 var(--serif);letter-spacing:-.3px}
+.pill{background:var(--s);border:1px solid var(--bd);color:var(--m);padding:5px 13px;border-radius:99px;font:500 12px/1.4 var(--sans);cursor:pointer}.pill b{color:var(--ink)}
+.msg{padding:11px 15px;border-radius:14px;max-width:86%;word-break:break-word}
+.u{align-self:flex-end;background:var(--ink);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:var(--s);border:1px solid var(--bd)}
+.meta{font:11px/1.3 var(--mono);color:var(--m);margin-top:6px}.u .meta{color:rgba(255,255,255,.65)}
+pre{margin:8px 0;background:#0a0a0a;color:#f5f5f5;border-radius:10px;padding:12px;overflow-x:auto;position:relative;font:12.5px/1.5 var(--mono)}
+code{font:13px var(--mono);background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}pre code{background:none;padding:0}
+.cp{position:absolute;top:7px;right:7px;background:#222;color:#ccc;border:0;border-radius:5px;padding:3px 8px;font:11px var(--sans);cursor:pointer}
+.drafts{background:var(--s);border:1px solid var(--ink);border-radius:12px;padding:10px 14px;display:none}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
+footer{padding:12px 16px 16px;border-top:1px solid var(--bd);background:var(--bg)}
+.comp{max-width:700px;margin:0 auto;background:var(--s);border:1px solid var(--bd);border-radius:24px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:8px}
+textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:15px/1.45 var(--sans);outline:none;max-height:120px}
+.send{width:34px;height:34px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px var(--sans);cursor:pointer;flex-shrink:0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
+.sheet{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px}
+.sheet input,.sheet textarea{background:var(--s);color:var(--ink);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;font:13.5px var(--sans);width:100%}
+.pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer}
 </style></head><body>
 <div class="top">
-  <button class="ibtn" onclick="openMenu()">=</button>
-  <div style="display:flex;gap:8px">
-    <button class="ibtn" onclick="openSk()" title="Skills">⌘</button>
-    <button class="ibtn" onclick="clr()" title="New Chat">✦</button>
+  <span class="brand">Kerykon</span>
+  <div class="nav">
+    <button class="nb" onclick="openSk()">Skills</button>
+    <button class="nb" onclick="openHb()">Heartbeat</button>
+    <button class="nb" onclick="openCfg()">Config</button>
+    <button class="nb" onclick="setTok()">Token</button>
+    <button class="nb" onclick="clr()">Clear</button>
   </div>
 </div>
-<div class="card">
-  <main id="chat">
-    <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
-    <div class="hero" id="hero">
-      <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M20 3v34M3 20h34M8 8l24 24M32 8L8 32M13 4.5l14 31M4.5 13l31 14M27 4.5L13 35.5M4.5 27l31-14" stroke="#d97757" stroke-width="2.6" stroke-linecap="round"/></svg>
-      <h1>What’s on today?</h1>
-      <button class="pill" id="st" onclick="cycleAg()">Local Vault · <b>default</b></button>
-    </div>
-  </main>
-  <div class="comp-wrap"><div class="comp">
-    <button class="cbtn" onclick="cycleAg()" title="Switch @agent">+</button>
-    <textarea id="inp" rows="1" placeholder="Ask Kerykon"></textarea>
-    <button class="cbtn send" id="sb" onclick="send()">↑</button>
-  </div></div>
-</div>
-<div class="dock">
-  <button class="dbtn on" onclick="clr()">Chat</button>
-  <button class="dbtn" onclick="openSk()">Skills</button>
-  <button class="dbtn" onclick="cycleAg()" id="agBtn">@default</button>
-  <button class="dbtn" onclick="openCfg()">Config</button>
-</div>
-<div class="modal" id="menu"><div class="sheet"><div class="top" style="padding:0"><b>Kerykon Menu</b><button class="pill" onclick="menu.classList.remove('open')">Close</button></div><button class="pill" onclick="menu.classList.remove('open');openSk()">Custom Skills</button><button class="pill" onclick="menu.classList.remove('open');openHb()">Heartbeat Checklist</button><button class="pill" onclick="menu.classList.remove('open');openCfg()">Edit .env Config</button><button class="pill" onclick="menu.classList.remove('open');setTok()">Set Bearer Token</button></div></div>
-<div class="modal" id="sk"><div class="sheet"><div class="top" style="padding:0"><b>Custom Skills</b><button class="pill" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:80px;overflow:auto;font-size:12px;color:var(--m)"></div><input id="skn" placeholder="skill_name"><input id="sku" placeholder="Optional: raw SKILL.md URL"><textarea id="skc" rows="4" placeholder="Paste Markdown instructions..."></textarea><button class="pbtn" onclick="saveSk()">Save / Import Skill</button></div></div>
-<div class="modal" id="cfg"><div class="sheet"><div class="top" style="padding:0"><b>~/.kerykon/.env</b><button class="pill" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="8" style="font:12px/1.4 var(--mono)"></textarea><button class="pbtn" onclick="saveCfg()">Save Config</button></div></div>
-<div class="modal" id="hb"><div class="sheet"><div class="top" style="padding:0"><b>HEARTBEAT.md</b><button class="pill" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="pbtn" onclick="saveHb()">Save</button></div></div>
+<main id="chat">
+  <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
+  <div class="hero" id="hero">
+    <h1>What’s on today?</h1>
+    <button class="pill" id="st" onclick="cycleAg()">Local Vault · <b>default</b></button>
+  </div>
+</main>
+<footer><div class="comp"><textarea id="inp" rows="1" placeholder="Ask Kerykon..."></textarea><button class="send" id="sb" onclick="send()">↑</button></div></footer>
+<div class="modal" id="sk"><div class="sheet"><div class="top" style="padding:0;border:0"><b>Custom Skills</b><button class="nb" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:80px;overflow:auto;font:12px var(--mono);color:var(--m)"></div><input id="skn" placeholder="skill_name"><input id="sku" placeholder="Optional: raw SKILL.md URL"><textarea id="skc" rows="4" placeholder="Paste Markdown instructions..."></textarea><button class="pbtn" onclick="saveSk()">Save / Import Skill</button></div></div>
+<div class="modal" id="cfg"><div class="sheet"><div class="top" style="padding:0;border:0"><b>~/.kerykon/.env</b><button class="nb" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="8" style="font:12px/1.45 var(--mono)"></textarea><button class="pbtn" onclick="saveCfg()">Save Config</button></div></div>
+<div class="modal" id="hb"><div class="sheet"><div class="top" style="padding:0;border:0"><b>HEARTBEAT.md</b><button class="nb" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="pbtn" onclick="saveHb()">Save</button></div></div>
 <script>
 let ag='',ags=[''],vaultInfo='Local Vault',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
 const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
-function openMenu(){menu.classList.add('open');}
-function cycleAg(){ag=ags[(ags.indexOf(ag)+1)%ags.length];agBtn.textContent=ag?'@'+ag:'@default';inp.placeholder=ag?`Ask @${ag}`:'Ask Kerykon';st.innerHTML=`${vaultInfo} · <b>${ag?'@'+ag:'default'}</b>`;}
+function cycleAg(){ag=ags[(ags.indexOf(ag)+1)%ags.length];inp.placeholder=ag?`Ask @${ag}...`:'Ask Kerykon...';st.innerHTML=`${vaultInfo} · <b>${ag?'@'+ag:'default'}</b>`;}
 function add(m,sv=false){hero.style.display='none';const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
 function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);chat.appendChild(hero);hero.style.display='flex';}
 function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
