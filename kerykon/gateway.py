@@ -35,39 +35,47 @@ DEFAULT_AGENTS = {
 CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{--bg:#f8f8f9;--glass:rgba(255,255,255,.72);--s:rgba(255,255,255,.85);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+:root{--bg:#f8f8f9;--glass:rgba(255,255,255,.74);--s:rgba(255,255,255,.88);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus,input:focus,textarea:focus{outline:none}
 body{margin:0;background:var(--bg);background-image:radial-gradient(rgba(10,10,10,.11) 1px,transparent 1px);background-size:24px 24px;color:var(--ink);font:14.5px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-.top{padding:12px 20px;display:flex;justify-content:space-between;align-items:center;background:var(--glass);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border-bottom:1px solid var(--bd);z-index:10}
+.top{padding:12px 20px;background:var(--glass);backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);border-bottom:1px solid var(--bd);z-index:10}
+.top-in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;font:600 15px/1 var(--sans);letter-spacing:-.02em}
-.nav{display:flex;gap:16px;align-items:center}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 2px;cursor:pointer;transition:color .15s}.nb:hover{color:var(--ink)}
+.logo{transition:transform .25s var(--ease)}.brand:hover .logo{transform:scale(1.08)}
+.logo-lg{animation:float 3.4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes up{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes dot{0%,80%,100%{opacity:.22;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
+.nav{display:flex;gap:16px;align-items:center}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 0;cursor:pointer;transition:color .15s,transform .12s}.nb:hover{color:var(--ink)}.nb:active{transform:scale(.95)}
 main{flex:1;overflow-y:auto;padding:24px 20px;display:flex;flex-direction:column;gap:14px;max-width:760px;width:100%;margin:0 auto}
-.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:28px 24px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--bd);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.04)}
+.hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 26px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--bd);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.04);animation:up .38s var(--ease)}
 .hero h1{margin:0;font:600 22px/1.2 var(--sans);letter-spacing:-.03em}
 .sub{margin:0;color:var(--m);font:400 12.5px/1.4 var(--mono)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
-.chip{background:var(--s);border:1px solid var(--bd);color:var(--ink);padding:6px 12px;border-radius:99px;font:500 12.5px/1.2 var(--sans);cursor:pointer;transition:border-color .15s,background .15s}.chip:hover{background:#fff;border-color:var(--ink)}
-.msg{padding:11px 15px;border-radius:14px;max-width:85%;word-break:break-word}
+.chip{background:var(--s);border:1px solid var(--bd);color:var(--ink);padding:6px 13px;border-radius:99px;font:500 12.5px/1.2 var(--sans);cursor:pointer;transition:all .16s var(--ease)}.chip:hover{background:#fff;border-color:var(--ink);transform:translateY(-1px)}.chip:active{transform:scale(.96)}
+.msg{padding:11px 15px;border-radius:14px;max-width:85%;word-break:break-word;animation:up .22s var(--ease)}
 .u{align-self:flex-end;background:var(--ink);color:#fff;white-space:pre-wrap}.b{align-self:flex-start;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--bd)}
 .meta{font:11px/1.3 var(--mono);color:var(--m);margin-top:6px}.u .meta{color:rgba(255,255,255,.65)}
+.typing{display:inline-flex;gap:5px;padding:4px 2px;align-items:center}.typing span{width:6px;height:6px;border-radius:50%;background:var(--ink);animation:dot 1.2s infinite}.typing span:nth-child(2){animation-delay:.18s}.typing span:nth-child(3){animation-delay:.36s}
 pre{margin:8px 0;background:#0a0a0a;color:#f5f5f5;border-radius:10px;padding:12px;overflow-x:auto;position:relative;font:12.5px/1.5 var(--mono)}
 code{font:13px var(--mono);background:rgba(10,10,10,.06);padding:1px 5px;border-radius:4px}pre code{background:none;padding:0}
 .cp{position:absolute;top:7px;right:7px;background:#222;color:#ccc;border:0;border-radius:5px;padding:3px 8px;font:11px var(--sans);cursor:pointer}
-.drafts{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--ink);border-radius:12px;padding:10px 14px;display:none}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
-footer{padding:10px 18px 16px;z-index:10}
+.drafts{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--ink);border-radius:12px;padding:10px 14px;display:none;animation:up .2s var(--ease)}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
+footer{padding:10px 20px 16px;z-index:10}
 .agbar{max-width:760px;margin:0 auto 8px;display:flex;gap:6px;align-items:center;overflow-x:auto}
-.ag{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--bd);color:var(--m);padding:4px 11px;border-radius:99px;font:500 12px/1.3 var(--sans);cursor:pointer;white-space:nowrap}.ag.on{background:var(--ink);border-color:var(--ink);color:#fff}
-.comp{max-width:760px;margin:0 auto;background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--bd);border-radius:24px;padding:6px 7px 6px 16px;display:flex;align-items:flex-end;gap:10px;box-shadow:0 4px 24px rgba(0,0,0,.05);transition:border-color .15s}.comp:focus-within{border-color:rgba(10,10,10,.35)}
-textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:400 15px/22px var(--sans);margin:0;padding:7px 0;max-height:132px;display:block}
+.ag{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--bd);color:var(--m);padding:4px 11px;border-radius:99px;font:500 12px/1.3 var(--sans);cursor:pointer;white-space:nowrap;transition:all .15s var(--ease)}.ag:hover{border-color:rgba(10,10,10,.3);color:var(--ink)}.ag.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.comp{max-width:760px;margin:0 auto;min-height:48px;background:var(--glass);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--bd);border-radius:24px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 24px rgba(0,0,0,.05);transition:border-color .18s,box-shadow .18s}.comp:focus-within{border-color:rgba(10,10,10,.35);box-shadow:0 6px 28px rgba(0,0,0,.08)}
+textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:400 15px/22px var(--sans);height:22px;margin:0;padding:0;max-height:132px;display:block}
 textarea::placeholder{color:var(--m)}
-.send{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px/1 var(--sans);cursor:pointer;flex-shrink:0;display:grid;place-items:center;transition:opacity .15s}.send:hover{opacity:.82}
+.send{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px/1 var(--sans);cursor:pointer;flex-shrink:0;display:grid;place-items:center;align-self:flex-end;transition:transform .12s,opacity .15s}.send:hover{opacity:.85}.send:active{transform:scale(.92)}
 .modal{position:fixed;inset:0;background:rgba(10,10,10,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
-.sheet{background:rgba(255,255,255,.88);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);border-radius:18px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.1)}
-.sheet input,.sheet textarea{background:rgba(255,255,255,.7);color:var(--ink);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font:13.5px var(--sans);width:100%}
-.pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer}
+.sheet{background:rgba(255,255,255,.9);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid var(--bd);border-radius:18px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.1);animation:up .22s var(--ease)}
+.shead{display:flex;justify-content:space-between;align-items:center}
+.sheet input,.sheet textarea{background:rgba(255,255,255,.75);color:var(--ink);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font:13.5px/1.45 var(--sans);width:100%;height:auto}
+.pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer;transition:opacity .15s,transform .12s}.pbtn:active{transform:scale(.98)}
 </style></head><body>
-<div class="top">
-  <div class="brand"><svg width="20" height="17" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg><span>Kerykon</span></div>
+<div class="top"><div class="top-in">
+  <div class="brand"><svg class="logo" width="20" height="17" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg><span>Kerykon</span></div>
   <div class="nav">
     <button class="nb" onclick="openSk()">Skills</button>
     <button class="nb" onclick="openHb()">Heartbeat</button>
@@ -75,11 +83,11 @@ textarea::placeholder{color:var(--m)}
     <button class="nb" onclick="setTok()">Token</button>
     <button class="nb" onclick="clr()">New</button>
   </div>
-</div>
+</div></div>
 <main id="chat">
   <div class="drafts" id="dbox"><b>Pending Drafts</b><div id="dl"></div></div>
   <div class="hero" id="hero">
-    <svg width="42" height="36" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>
+    <svg class="logo-lg" width="42" height="36" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg>
     <h1>Kerykon</h1>
     <p class="sub" id="st">Connecting to vault...</p>
     <div class="chips">
@@ -93,9 +101,9 @@ textarea::placeholder{color:var(--m)}
   <div class="agbar" id="agbar"></div>
   <div class="comp"><textarea id="inp" rows="1" placeholder="Message Kerykon..."></textarea><button class="send" id="sb" onclick="send()">↑</button></div>
 </footer>
-<div class="modal" id="sk"><div class="sheet"><div class="top" style="padding:0;background:none;border:0"><b>Custom Skills</b><button class="nb" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:80px;overflow:auto;font:12px var(--mono);color:var(--m)"></div><input id="skn" placeholder="skill_name"><input id="sku" placeholder="Optional: raw SKILL.md URL"><textarea id="skc" rows="4" placeholder="Paste Markdown instructions..."></textarea><button class="pbtn" onclick="saveSk()">Save / Import Skill</button></div></div>
-<div class="modal" id="cfg"><div class="sheet"><div class="top" style="padding:0;background:none;border:0"><b>~/.kerykon/.env</b><button class="nb" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="8" style="font:12px/1.45 var(--mono)"></textarea><button class="pbtn" onclick="saveCfg()">Save Config</button></div></div>
-<div class="modal" id="hb"><div class="sheet"><div class="top" style="padding:0;background:none;border:0"><b>HEARTBEAT.md</b><button class="nb" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="pbtn" onclick="saveHb()">Save</button></div></div>
+<div class="modal" id="sk"><div class="sheet"><div class="shead"><b>Custom Skills</b><button class="nb" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:80px;overflow:auto;font:12px var(--mono);color:var(--m)"></div><input id="skn" placeholder="skill_name"><input id="sku" placeholder="Optional: raw SKILL.md URL"><textarea id="skc" rows="4" placeholder="Paste Markdown instructions..."></textarea><button class="pbtn" onclick="saveSk()">Save / Import Skill</button></div></div>
+<div class="modal" id="cfg"><div class="sheet"><div class="shead"><b>~/.kerykon/.env</b><button class="nb" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="8" style="font:12px/1.45 var(--mono)"></textarea><button class="pbtn" onclick="saveCfg()">Save Config</button></div></div>
+<div class="modal" id="hb"><div class="sheet"><div class="shead"><b>HEARTBEAT.md</b><button class="nb" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="pbtn" onclick="saveHb()">Save</button></div></div>
 <script>
 let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
 const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
@@ -113,8 +121,8 @@ async function openCfg(){cfg.classList.add('open');const r=await fetch('/config'
 async function saveCfg(){const r=await fetch('/config',{method:'POST',headers:hdr(),body:JSON.stringify({content:cfgt.value})});if(r.ok)cfg.classList.remove('open');}
 async function openHb(){hb.classList.add('open');const r=await fetch('/heartbeat',{headers:hdr()});hbt.value=r.ok?(await r.json()).content:'Unauthorized';}
 async function saveHb(){await fetch('/heartbeat',{method:'POST',headers:hdr(),body:JSON.stringify({content:hbt.value})});hb.classList.remove('open');}
-async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';inp.style.height='auto';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
-inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
+async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.value='';inp.style.height='22px';sb.disabled=true;add({r:'u',t:ag?`@${ag} ${p}`:p},true);const ty=document.createElement('div');ty.className='msg b';ty.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';chat.appendChild(ty);chat.scrollTop=chat.scrollHeight;try{const r=await fetch('/ask',{method:'POST',headers:hdr(),body:JSON.stringify({prompt:p,agent:ag,session:'web-ui'})}),j=await r.json();ty.remove();add({r:'b',t:j.reply||j.error||'(empty)',m:j.agent?'@'+j.agent:`${j.sec||'?'}s · ${j.tokens_in||0}→${j.tokens_out||0}`},true);}catch{ty.remove();add({r:'b',t:'Connection error'},true);}sb.disabled=false;ref();}
+inp.addEventListener('input',()=>{inp.style.height='22px';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();inp.focus();}});
 hist.forEach(m=>add(m));ref();setInterval(ref,15000);
