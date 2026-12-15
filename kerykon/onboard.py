@@ -62,7 +62,7 @@ def note(title: str, lines: list[str]) -> None:
     for ln in lines:
         wrapped.extend(textwrap.wrap(ln, width=inner) or [""])
     box_w = min(inner, max([len(title) + 2] + [len(w) for w in wrapped])) + 2
-    top_dashes = max(1, box_w - len(title) - 1)
+    top_dashes = max(1, box_w - len(title) - 2)
     print(f"{GREEN}◇{RESET}  {ACCENT}{BOLD}{title}{RESET} {PURPLE_RAIL}{'─' * top_dashes}╮{RESET}")
     for w in wrapped:
         pad = " " * max(0, box_w - len(w) - 1)
@@ -393,7 +393,7 @@ def run_onboard() -> int:
             key = ask_text(f"Enter {p_name} API key", default=saved_key, secret=True, validator=lambda k, pn=p_name: _validate_api_key(pn, k))
             if key:
                 env["CLOUD_API_KEY"] = key
-                print(f"{RAIL}  {_ping_api(p_url, key)}\n{RAIL}")
+                print(f"{RAIL}  {_ping_api(p_url, key)}")
         m_idx = pick("Default model", models, default=0)
         if models[m_idx][0] == "Enter manually":
             env["CLOUD_MODEL"] = ask_text("Model ID", default=env.get("CLOUD_MODEL", models[0][0]))
@@ -421,7 +421,7 @@ def run_onboard() -> int:
         bt = ask_text("Enter Telegram bot token", default=env.get("BOT_TOKEN", ""), secret=True, validator=_validate_tg_token)
         if bt:
             env["BOT_TOKEN"] = bt
-            print(f"{RAIL}  {_ping_tg(bt)}\n{RAIL}")
+            print(f"{RAIL}  {_ping_tg(bt)}")
         aid = ask_text("Telegram Admin Chat ID (optional)", default=env.get("ADMIN_CHAT_ID", ""))
         if aid:
             env["ADMIN_CHAT_ID"] = aid
