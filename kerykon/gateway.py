@@ -36,19 +36,19 @@ DEFAULT_AGENTS = {
 CONTROL_UI_HTML = r"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>Kerykon</title><link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root{--bg:#f2f2f5;--glass:rgba(255,255,255,.72);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.22,1,.36,1)}
+:root{--bg:#f2f2f5;--glass:rgba(255,255,255,.74);--bd:rgba(10,10,10,.09);--ink:#0a0a0a;--m:#68686e;--sans:"Inter",-apple-system,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;--ease:cubic-bezier(.22,1,.36,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}button:focus,input:focus,textarea:focus{outline:none}
-body{margin:0;background:var(--bg);background-image:radial-gradient(circle at 20% 15%,rgba(255,255,255,.9),transparent 55%),radial-gradient(circle at 85% 80%,rgba(215,215,222,.55),transparent 50%);color:var(--ink);font:14.5px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-.top{padding:12px 20px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid var(--bd);z-index:10}
-.top-in{max-width:760px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{display:flex;align-items:center;gap:9px;font:600 15px/1 var(--sans);letter-spacing:-.02em}
+body{margin:0;background:var(--bg);background-image:radial-gradient(circle at 20% 15%,rgba(255,255,255,.92),transparent 55%),radial-gradient(circle at 85% 80%,rgba(215,215,222,.55),transparent 50%);color:var(--ink);font:14.5px/1.6 var(--sans);display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.top{height:52px;padding:0 16px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border-bottom:1px solid var(--bd);display:flex;align-items:center;z-index:10;flex-shrink:0}
+.top-in{max-width:760px;width:100%;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;font:600 15px/1 var(--sans);letter-spacing:-.02em;white-space:nowrap}
 .logo{transition:transform .25s var(--ease)}.brand:hover .logo{transform:scale(1.08)}
 .logo-lg{animation:float 3.4s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @keyframes up{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes dot{0%,80%,100%{opacity:.22;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
-.nav{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 0;cursor:pointer;transition:color .15s,transform .12s}.nb:hover{color:var(--ink)}.nb:active{transform:scale(.95)}
-main{flex:1;overflow-y:auto;padding:24px 20px 124px;display:flex;flex-direction:column;gap:14px;max-width:760px;width:100%;margin:0 auto}
+.nav{display:flex;gap:16px;align-items:center;flex-shrink:0}.nb{background:none;border:0;color:var(--m);font:500 13px/1 var(--sans);padding:6px 0;cursor:pointer;transition:color .15s,transform .12s;white-space:nowrap}.nb:hover{color:var(--ink)}.nb:active{transform:scale(.95)}
+main{flex:1;overflow-y:auto;padding:20px 16px 124px;display:flex;flex-direction:column;gap:12px;max-width:760px;width:100%;margin:0 auto}
 .hero{margin:auto;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 26px;background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);border:1px solid var(--bd);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,.05);animation:up .36s var(--ease)}
 .hero h1{margin:0;font:600 22px/1.2 var(--sans);letter-spacing:-.03em}
 .sub{margin:0;color:var(--m);font:400 12.5px/1.4 var(--mono)}
@@ -62,29 +62,27 @@ pre{margin:8px 0;background:#0a0a0a;color:#f5f5f5;border-radius:10px;padding:12p
 code{font:13px var(--mono);background:rgba(10,10,10,.06);padding:1px 5px;border-radius:4px}pre code{background:none;padding:0}
 .cp{position:absolute;top:7px;right:7px;background:#222;color:#ccc;border:0;border-radius:5px;padding:3px 8px;font:11px var(--sans);cursor:pointer}
 .drafts{background:var(--glass);backdrop-filter:blur(18px);border:1px solid var(--ink);border-radius:12px;padding:10px 14px;display:none;animation:up .2s var(--ease)}.dr{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--bd);gap:8px;font-size:13px}
-footer{position:fixed;left:0;right:0;bottom:0;padding:8px 20px 16px;background:transparent;border:0;pointer-events:none;z-index:10}
+footer{position:fixed;left:0;right:0;bottom:0;padding:8px 16px 16px;background:transparent;border:0;pointer-events:none;z-index:10}
 .agbar,.comp{pointer-events:auto}
-.agbar{max-width:760px;margin:0 auto 8px;display:flex;gap:6px;align-items:center;overflow-x:auto}
+.agbar{max-width:760px;margin:0 auto 8px;display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}.agbar::-webkit-scrollbar{display:none}
 .ag{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--bd);color:var(--m);padding:4px 11px;border-radius:99px;font:500 12px/1.3 var(--sans);cursor:pointer;white-space:nowrap;transition:all .15s var(--ease)}.ag:hover{border-color:rgba(10,10,10,.3);color:var(--ink)}.ag.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .comp{max-width:760px;margin:0 auto;min-height:48px;background:var(--glass);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--bd);border-radius:24px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.07);transition:border-color .18s,box-shadow .18s}.comp:focus-within{border-color:rgba(10,10,10,.35);box-shadow:0 10px 36px rgba(0,0,0,.1)}
 textarea{flex:1;resize:none;background:none;border:0;color:var(--ink);font:400 15px/22px var(--sans);height:22px;margin:0;padding:0;max-height:132px;display:block}
 textarea::placeholder{color:var(--m)}
 .send{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:#fff;font:600 15px/1 var(--sans);cursor:pointer;flex-shrink:0;display:grid;place-items:center;align-self:flex-end;transition:transform .12s,opacity .15s}.send:hover{opacity:.85}.send:active{transform:scale(.92)}
 .modal{position:fixed;inset:0;background:rgba(10,10,10,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}.modal.open{display:flex}
-.sheet{background:rgba(255,255,255,.86);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--bd);border-radius:18px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.12);animation:up .22s var(--ease)}
+.sheet{background:rgba(255,255,255,.88);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border:1px solid var(--bd);border-radius:18px;padding:18px;width:100%;max-width:460px;display:flex;flex-direction:column;gap:10px;box-shadow:0 16px 48px rgba(0,0,0,.12);animation:up .22s var(--ease)}
 .shead{display:flex;justify-content:space-between;align-items:center}
-.sheet input,.sheet textarea{background:rgba(255,255,255,.75);color:var(--ink);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font:13.5px/1.45 var(--sans);width:100%;height:auto}
-.pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer;transition:opacity .15s,transform .12s}.pbtn:active{transform:scale(.98)}
+.sheet input,.sheet textarea{background:rgba(255,255,255,.78);color:var(--ink);border:1px solid var(--bd);border-radius:9px;padding:9px 11px;font:13.5px/1.45 var(--sans);width:100%;height:auto}
+.pbtn{background:var(--ink);color:#fff;border:0;border-radius:9px;padding:10px;font:500 13.5px var(--sans);cursor:pointer;text-align:center;transition:opacity .15s,transform .12s}.pbtn:active{transform:scale(.98)}
+.hlist{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}.hitem{padding:8px 10px;border:1px solid var(--bd);border-radius:9px;background:rgba(255,255,255,.7);font-size:12.5px;cursor:pointer;text-align:left}.hitem:hover{border-color:var(--ink)}
 </style></head><body>
 <div class="top"><div class="top-in">
   <div class="brand"><svg class="logo" width="20" height="17" viewBox="0 0 7 6" fill="none"><path fill="currentColor" fill-rule="evenodd" d="M1 0h1v1h3V0h1v3h1v1H6v2H5V5H2v1H1V4H0V3h1V0ZM2 2v1h1V2H2Zm2 0v1h1V2H4Z"/></svg><span>Kerykon</span></div>
   <div class="nav">
-    <button class="nb" onclick="loadHist()">History</button>
-    <button class="nb" onclick="openSk()">Skills</button>
-    <button class="nb" onclick="openHb()">Heartbeat</button>
-    <button class="nb" onclick="openCfg()">Config</button>
-    <button class="nb" onclick="setTok()">Token</button>
+    <button class="nb" onclick="openHist()">History</button>
     <button class="nb" onclick="clr()">New</button>
+    <button class="nb" onclick="menu.classList.add('open')">Menu</button>
   </div>
 </div></div>
 <main id="chat">
@@ -94,7 +92,7 @@ textarea::placeholder{color:var(--m)}
     <h1>Kerykon</h1>
     <p class="sub" id="st">Connecting to vault...</p>
     <div class="chips">
-      <button class="chip" onclick="loadHist()">Previous chat</button>
+      <button class="chip" onclick="openHist()">Previous chats</button>
       <button class="chip" onclick="ag='coder';ref();inp.focus()">Ask @coder</button>
       <button class="chip" onclick="openSk()">Edit skills</button>
     </div>
@@ -104,18 +102,22 @@ textarea::placeholder{color:var(--m)}
   <div class="agbar" id="agbar"></div>
   <div class="comp"><textarea id="inp" rows="1" placeholder="Message Kerykon..."></textarea><button class="send" id="sb" onclick="send()">↑</button></div>
 </footer>
+<div class="modal" id="menu"><div class="sheet"><div class="shead"><b>Settings & Tools</b><button class="nb" onclick="menu.classList.remove('open')">Close</button></div><button class="chip" onclick="menu.classList.remove('open');openSk()">Custom Skills</button><button class="chip" onclick="menu.classList.remove('open');openHb()">HEARTBEAT.md</button><button class="chip" onclick="menu.classList.remove('open');openCfg()">Edit .env Config</button><button class="chip" onclick="menu.classList.remove('open');setTok()">Set Bearer Token</button></div></div>
+<div class="modal" id="hm"><div class="sheet"><div class="shead"><b>Chat History</b><button class="nb" onclick="hm.classList.remove('open')">Close</button></div><input id="hq" placeholder="Filter history..." oninput="renderHist()"><div class="hlist" id="hl"></div><button class="pbtn" onclick="restoreAll()">Restore All into Chat</button></div></div>
 <div class="modal" id="sk"><div class="sheet"><div class="shead"><b>Custom Skills</b><button class="nb" onclick="sk.classList.remove('open')">Close</button></div><div id="skl" style="max-height:80px;overflow:auto;font:12px var(--mono);color:var(--m)"></div><input id="skn" placeholder="skill_name"><input id="sku" placeholder="Optional: raw SKILL.md URL"><textarea id="skc" rows="4" placeholder="Paste Markdown instructions..."></textarea><button class="pbtn" onclick="saveSk()">Save / Import Skill</button></div></div>
 <div class="modal" id="cfg"><div class="sheet"><div class="shead"><b>~/.kerykon/.env</b><button class="nb" onclick="cfg.classList.remove('open')">Close</button></div><textarea id="cfgt" rows="8" style="font:12px/1.45 var(--mono)"></textarea><button class="pbtn" onclick="saveCfg()">Save Config</button></div></div>
 <div class="modal" id="hb"><div class="sheet"><div class="shead"><b>HEARTBEAT.md</b><button class="nb" onclick="hb.classList.remove('open')">Close</button></div><textarea id="hbt" rows="8"></textarea><button class="pbtn" onclick="saveHb()">Save</button></div></div>
 <script>
-let ag='',hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
+let ag='',dbHist=[],hist=JSON.parse(localStorage.getItem('k_chat')||'[]');
 const hdr=()=>localStorage.k_tok?{'Authorization':'Bearer '+localStorage.k_tok,'Content-Type':'application/json'}:{'Content-Type':'application/json'};
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md=t=>t.split(/```(\w*)\n?([\s\S]*?)```/g).map((p,i)=>i%3===0?esc(p).replace(/^#{1,3} (.+)$/gm,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>'):i%3===2?`<pre><button class="cp" onclick="navigator.clipboard.writeText(this.nextSibling.textContent);this.textContent='Copied'">Copy</button><code>${esc(p)}</code></pre>`:'').join('');
 function add(m,sv=false){hero.style.display='none';const d=document.createElement('div');d.className='msg '+(m.r==='u'?'u':'b');d.innerHTML=(m.r==='b'?md(m.t):esc(m.t))+(m.m?`<div class="meta">${esc(m.m)}</div>`:'');chat.appendChild(d);chat.scrollTop=chat.scrollHeight;if(sv){hist.push(m);localStorage.k_chat=JSON.stringify(hist.slice(-40));}}
 function clr(){hist=[];localStorage.removeItem('k_chat');chat.innerHTML='';chat.appendChild(dbox);chat.appendChild(hero);hero.style.display='flex';}
 function setTok(){const t=prompt('Bearer Token:',localStorage.k_tok||'');if(t!==null){localStorage.k_tok=t.trim();ref();}}
-async function loadHist(){const r=await fetch('/history',{headers:hdr()});if(!r.ok)return;const j=await r.json();if((j.messages||[]).length){clr();j.messages.forEach(m=>add(m,true));}}
+async function openHist(){hm.classList.add('open');const r=await fetch('/history',{headers:hdr()});dbHist=r.ok?(await r.json()).messages||[]:[];renderHist();}
+function renderHist(){const q=(hq.value||'').toLowerCase(),items=dbHist.filter(m=>m.t.toLowerCase().includes(q)).slice().reverse();hl.innerHTML=items.length?items.map(m=>`<div class="hitem" onclick="hm.classList.remove('open');add({r:'${m.r}',t:${JSON.stringify(m.t)}},true)"><b>${m.r==='u'?'You':'Kerykon'}:</b> ${esc(m.t.slice(0,110))}</div>`).join(''):'<div class="sub">No history found</div>';}
+function restoreAll(){if(!dbHist.length)return;clr();dbHist.forEach(m=>add(m,true));hm.classList.remove('open');}
 async function ref(){try{const h=await(await fetch('/health')).json();st.textContent=`${h.vault.total} entries · ${h.vault.kb} KB`;agbar.innerHTML=['',...(h.agents||[])].map(a=>`<button class="ag ${a===ag?'on':''}" onclick="ag='${a}';inp.placeholder='${a?'Message @'+a+'...':'Message Kerykon...'}';ref()">${a?'@'+a:'default'}</button>`).join('');const dr=await fetch('/drafts',{headers:hdr()});if(dr.ok){const j=await dr.json();dbox.style.display=(j.drafts||[]).length?'block':'none';dl.innerHTML=(j.drafts||[]).map(x=>`<div class="dr"><span>#${x.id}: ${esc(x.summary||x.tool||'draft')}</span><span><button class="ag on" onclick="act(${x.id},'approve')">Approve</button> <button class="ag" onclick="act(${x.id},'reject')">Reject</button></span></div>`).join('');}}catch{st.textContent='Gateway offline';}}
 async function act(id,action){await fetch('/approve',{method:'POST',headers:hdr(),body:JSON.stringify({id,action})});ref();}
 async function openSk(){sk.classList.add('open');const r=await fetch('/skills',{headers:hdr()});skl.textContent=r.ok?(await r.json()).skills.join(', '):'Unauthorized';}
@@ -128,7 +130,7 @@ async function send(){const p=inp.value.trim();if(!p||sb.disabled)return;inp.val
 inp.addEventListener('input',()=>{inp.style.height='22px';inp.style.height=Math.min(inp.scrollHeight,132)+'px';});
 inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='TEXTAREA'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();inp.focus();}});
-if(hist.length)hist.forEach(m=>add(m));else loadHist();
+if(hist.length)hist.forEach(m=>add(m));
 ref();setInterval(ref,15000);if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js');
 </script></body></html>"""
 
