@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
   <title>kerykon — mobile-first AI agent</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
+      accent-color: #ffffff;
       /* Pure Monochrome Black & White Palette */
       --bg-void: #000000;
       --bg-obsidian: #070707;
@@ -56,7 +58,7 @@
       --ink-primary: #ffffff;
       --ink-secondary: #d4d4d4;
       --ink-muted: #8a8a8a;
-      --font-display: "Syne", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
       --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
@@ -141,22 +143,23 @@
       display: block;
       width: 100%;
       height: 100%;
+      opacity: 0;
+      transition: opacity 0.65s var(--ease-morph);
+    }
+
+    .numeric-canvas.is-ready {
+      opacity: 1;
     }
 
     .numeric-fallback-img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      object-position: 70% 48%;
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
-      filter: grayscale(1) contrast(1.4);
-    }
-
-    .no-js .numeric-fallback-img {
-      opacity: 0.65;
     }
 
     /* Backdrop Scrim */
@@ -184,7 +187,7 @@
     .crt-vignette {
       position: fixed;
       inset: 0;
-      z-index: 40;
+      z-index: 1;
       pointer-events: none;
       background: radial-gradient(
         ellipse at 56% 48%,
@@ -203,13 +206,25 @@
       width: 100%;
       max-width: var(--container-max);
       margin-inline: auto;
-      padding: 20px clamp(20px, 4vw, 56px) 0;
+      padding: 20px clamp(20px, 4vw, 56px) 16px;
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: start;
       gap: 16px;
       pointer-events: none;
       transform: translate3d(0, 0, 0);
+    }
+
+    .top-bar::before {
+      content: "";
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 86px;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.99) 0%, rgba(0, 0, 0, 0.92) 66%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+      z-index: -1;
     }
 
     .top-bar > * {
@@ -220,27 +235,41 @@
       justify-self: start;
       display: inline-flex;
       align-items: center;
+      height: 46px;
       gap: 10px;
-      padding: 9px 4px;
+      padding: 0 16px 0 10px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--glass-border);
+      background:
+        linear-gradient(180deg, var(--glass-sheen) 0%, transparent 55%),
+        var(--glass-surface-pill);
+      backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+      box-shadow:
+        0 14px 36px var(--glass-shadow),
+        inset 0 1px 0 var(--glass-rim-top),
+        inset 0 -1px 0 var(--glass-rim-bottom);
       color: var(--ink-primary);
       text-decoration: none;
       font-family: var(--font-display);
       font-weight: 800;
-      font-size: 1.12rem;
+      font-size: 1.06rem;
       letter-spacing: -0.03em;
-      transition: opacity 0.25s ease, transform 0.3s var(--ease-morph);
+      transition: border-color 0.25s ease, background-color 0.25s ease, transform 0.3s var(--ease-morph);
     }
 
     .brand-link:hover {
-      opacity: 0.82;
+      border-color: var(--mono-white);
+      background-color: var(--glass-pill-active);
       transform: translate3d(0, -1px, 0);
     }
 
-    .brand-mark-svg {
-      width: 24px;
-      height: 24px;
+    .brand-mark-img {
+      width: 28px;
+      height: 28px;
       flex-shrink: 0;
-      color: var(--ink-primary);
+      object-fit: contain;
+      display: block;
     }
 
     /* Morphing Top Capsule Navigation */
@@ -556,14 +585,38 @@
       position: relative;
       display: grid;
       min-height: 0;
+      min-width: 0;
+      width: 100%;
     }
 
     .page-view {
       display: none;
+      min-width: 0;
+      width: 100%;
     }
 
     .page-view.is-active {
       display: grid;
+    }
+
+    @keyframes pageEnter {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 18px, 0) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    .page-view.is-entering {
+      animation: pageEnter 0.38s var(--ease-morph) both;
+      will-change: transform, opacity;
+    }
+
+    .page-view.is-entering .glass-sheet {
+      animation: pageEnter 0.44s var(--ease-morph) both;
     }
 
     /* HOME HERO */
@@ -571,10 +624,11 @@
       position: relative;
       align-self: end;
       justify-self: start;
+      width: 100%;
       max-width: 620px;
       display: grid;
-      gap: 20px;
-      padding: 24px 0 clamp(12px, 4vh, 36px);
+      gap: 18px;
+      padding: 24px 0 clamp(4px, 2vh, 20px);
     }
 
     .hero-anchor::before {
@@ -611,6 +665,16 @@
       border-radius: 50%;
       background: var(--mono-white);
       box-shadow: 0 0 8px var(--mono-white);
+    }
+
+    .hero-brand-kicker {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+      opacity: 0.92;
+      margin-bottom: -8px;
     }
 
     .hero-title {
@@ -758,6 +822,7 @@
       align-self: start;
       width: 100%;
       max-width: var(--subpage-max);
+      min-width: 0;
       margin-inline: auto;
       padding-top: clamp(24px, 5vh, 52px);
       display: grid;
@@ -767,6 +832,7 @@
     .subpage-header {
       display: grid;
       gap: 10px;
+      min-width: 0;
     }
 
     .subpage-title {
@@ -794,6 +860,8 @@
 
     .glass-sheet {
       position: relative;
+      width: 100%;
+      min-width: 0;
       border-radius: var(--radius-panel);
       background:
         linear-gradient(155deg, var(--glass-sheen) 0%, var(--glass-sheen-soft) 24%, transparent 52%),
@@ -806,13 +874,23 @@
         0 0 48px var(--mono-glow-soft),
         inset 0 1px 0 var(--glass-rim-top),
         inset 0 -1px 0 var(--glass-rim-bottom);
-      padding: clamp(20px, 4vw, 36px);
+      padding: clamp(18px, 4vw, 36px);
       display: grid;
-      gap: 24px;
+      gap: 22px;
+    }
+
+    .sheet-section-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.12rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
     }
 
     .editorial-rows {
       display: grid;
+      min-width: 0;
     }
 
     .editorial-row {
@@ -824,11 +902,14 @@
       border-radius: var(--radius-control);
       border-bottom: 1px solid var(--glass-hairline);
       align-items: baseline;
+      min-width: 0;
       transition: background-color 0.22s ease;
     }
 
-    .editorial-row:hover {
-      background-color: var(--glass-row-hover);
+    @media (hover: hover) and (pointer: fine) {
+      .editorial-row:hover {
+        background-color: var(--glass-row-hover);
+      }
     }
 
     .editorial-row:first-child { padding-top: 12px; }
@@ -846,6 +927,8 @@
       font-size: 0.94rem;
       line-height: 1.62;
       color: var(--ink-secondary);
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
 
     .row-mono {
@@ -853,6 +936,20 @@
       font-size: 0.82rem;
       font-weight: 500;
       color: var(--ink-primary);
+      overflow-wrap: anywhere;
+    }
+
+    .inline-link {
+      color: var(--ink-primary);
+      text-decoration: underline;
+      text-decoration-color: rgba(255, 255, 255, 0.36);
+      text-underline-offset: 4px;
+      transition: text-decoration-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .inline-link:hover {
+      text-decoration-color: #ffffff;
+      opacity: 0.88;
     }
 
     .sheet-actions {
@@ -923,8 +1020,9 @@
     /* Tabs */
     .pill-tabs {
       display: flex;
-      flex-wrap: nowrap;
-      overflow-x: auto;
+      flex-wrap: wrap;
+      min-width: 0;
+      max-width: 100%;
       gap: 8px;
     }
 
@@ -1014,6 +1112,8 @@
       word-break: break-word;
       user-select: text;
       -webkit-user-select: text;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
 
     /* Interactive Playground Terminal */
@@ -1027,8 +1127,10 @@
 
     .terminal-header {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 4px 12px;
       padding: 10px 16px;
       background: rgba(255, 255, 255, 0.04);
       border-bottom: 1px solid var(--glass-hairline);
@@ -1085,14 +1187,37 @@
     .glass-textarea,
     .glass-select {
       width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      color-scheme: dark;
       background: rgba(255, 255, 255, 0.04);
       border: 1px solid var(--glass-border);
       border-radius: 12px;
       color: var(--ink-primary);
       padding: 10px 14px;
-      font-size: 0.88rem;
+      font-size: 16px;
       outline: none;
       transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .glass-select option {
+      background: #0a0a0a;
+      color: #f5f5f5;
+    }
+
+    .play-panel {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .play-panel[hidden] {
+      display: none !important;
+    }
+
+    .pill-tab {
+      touch-action: manipulation;
     }
 
     .term-input {
@@ -1275,13 +1400,96 @@
       border: 1px solid var(--glass-border);
       background: transparent;
       color: var(--ink-primary);
-      width: 36px;
-      height: 36px;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      flex-shrink: 0;
       border-radius: 50%;
       cursor: pointer;
-      font-size: 1.1rem;
-      display: grid;
-      place-items: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    /* Cookie Consent Banner */
+    .cookie-banner {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translate3d(-50%, 24px, 0);
+      z-index: 55;
+      width: min(560px, calc(100vw - 24px));
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: rgba(12, 12, 12, 0.92);
+      border: 1px solid var(--glass-border-strong);
+      backdrop-filter: blur(22px) saturate(120%);
+      -webkit-backdrop-filter: blur(22px) saturate(120%);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.9), inset 0 1px 0 var(--glass-rim-top);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.38s var(--ease-morph);
+    }
+
+    .cookie-banner.is-visible {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+      pointer-events: auto;
+    }
+
+    .cookie-text {
+      margin: 0;
+      flex: 1 1 220px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+    }
+
+    .cookie-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .cookie-btn {
+      appearance: none;
+      border-radius: var(--radius-pill);
+      padding: 8px 14px;
+      font-family: var(--font-body);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cookie-btn-ghost {
+      border: 1px solid var(--glass-border);
+      background: transparent;
+      color: var(--ink-secondary);
+    }
+
+    .cookie-btn-ghost:hover {
+      border-color: var(--glass-border-strong);
+      color: var(--ink-primary);
+    }
+
+    .cookie-btn-primary {
+      border: 1px solid var(--cta-rim-top);
+      background: #ffffff;
+      color: #050505;
+    }
+
+    .cookie-btn-primary:hover {
+      transform: translate3d(0, -1px, 0);
     }
 
     .modal-close:hover {
@@ -1314,18 +1522,30 @@
       transform: translate3d(-50%, 0, 0);
     }
 
+    ::selection {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
     /* Focus */
     a:focus-visible,
     button:focus-visible,
-    input:focus-visible,
-    textarea:focus-visible,
     select:focus-visible {
       outline: 2px solid var(--mono-white);
-      outline-offset: 3px;
+      outline-offset: 2px;
+    }
+
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.06);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14);
     }
 
     /* Responsive */
     @media (max-width: 780px) {
+      :root { --glass-blur: 16px; }
       .top-bar {
         grid-template-columns: auto 1fr;
       }
@@ -1360,20 +1580,1048 @@
     }
 
     @media (max-width: 480px) {
-      .top-bar { padding: 16px 16px 0; }
-      .page-frame { padding: 76px 16px 32px; }
+      .top-bar { padding: 16px 16px 14px; gap: 10px; }
+      .page-frame { padding: 84px 16px 24px; }
+      .editorial-row { padding: 14px 8px; margin-inline: -8px; }
       .brand-name { display: none; }
-      .morph-nav-wrap { width: min(286px, calc(100vw - 64px)); }
-      .morph-glass-shell { clip-path: inset(0px 0px calc(100% - 46px) 14px round 23px); }
-      .morph-top-row { padding: 5px 8px 5px 20px; }
-      .deploy-btn { min-width: 160px; height: 50px; padding: 0 26px; font-size: 1rem; }
-      .hero-secondary-btn { height: 50px; padding: 0 22px; }
+      .brand-link { width: 46px; height: 46px; margin-top: 0; padding: 0; justify-content: center; }
+      .brand-mark-img { width: 28px; height: 28px; }
+      .morph-nav-wrap { justify-self: end; width: min(286px, calc(100vw - 88px)); }
+      .morph-glass-shell { clip-path: inset(0px 0px calc(100% - 46px) 0px round 23px); }
+      .morph-top-row { padding: 5px 8px 5px 12px; }
+      .hero-anchor { gap: 10px; padding: 8px 0 2px; }
+      .hero-brand-kicker { font-size: 0.94rem; margin-bottom: -4px; }
+      .hero-title { font-size: clamp(1.95rem, 7.8vw, 2.35rem); line-height: 1.02; }
+      .hero-lead { font-size: 0.88rem; line-height: 1.48; }
+      .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; padding-top: 4px; }
+      .deploy-btn { grid-column: 1 / -1; width: 100%; min-width: 0; height: 48px; padding: 0 24px; font-size: 0.98rem; }
+      .hero-secondary-btn { width: 100%; height: 46px; padding: 0 16px; font-size: 0.9rem; }
+      .skills-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         transition: none !important;
       }
+    }
+    .matrix-glyph {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      display: inline-block;
+      color: currentColor;
+      opacity: 0.92;
+      shape-rendering: crispEdges;
+    }
+    .matrix-glyph-lg {
+      width: 22px;
+      height: 22px;
+      margin-top: 0.16em;
+      opacity: 0.88;
+    }
+    .subpage-title-row {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 12px;
+      line-height: 1.08;
+    }
+    .menu-link-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .menu-sub-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hero-anchor {
+      position: relative;
+      z-index: 1;
+    }
+    .hero-anchor::before {
+      content: "";
+      position: absolute;
+      inset: -36px -40px;
+      z-index: -1;
+      background: radial-gradient(ellipse at 40% 52%, rgba(0, 0, 0, 0.56) 0%, rgba(0, 0, 0, 0.22) 52%, transparent 78%);
+      pointer-events: none;
+    }
+    :root { color-scheme: dark; }
+    *, *::before, *::after { -webkit-tap-highlight-color: transparent; accent-color: #ffffff; }
+    ::selection { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+    a { color: inherit; }
+    html, body, button, a, nav, header, .brand-link, .morph-nav-wrap, .pill-tab, .pill-item, .subpage-head, .sheet-heading, .row-key, .eyebrow-pill, .cookie-banner {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .code-block, .row-val, .subpage-lead, .hero-lead {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .selection-download-pill {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translate3d(-50%, 16px, 0);
+      z-index: 72;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--glass-border-strong);
+      background: var(--glass-surface-strong);
+      color: var(--ink-primary);
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 18px 46px var(--glass-shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.25s var(--ease-morph);
+    }
+    .selection-download-pill.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    /* Elegant Serif + Liquid Glass + Parallax Man-Face System */
+    :root {
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(255, 255, 255, 0.10);
+      --accent-border: rgba(255, 255, 255, 0.24);
+      --accent-glow: rgba(255, 255, 255, 0.22);
+    }
+    *, *::before, *::after { accent-color: #ffffff; }
+    ::selection { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
+
+    /* Parallax headroom on the live digit-matrix man's face */
+    .numeric-stage {
+      overflow: hidden;
+    }
+    .numeric-stage canvas {
+      will-change: transform, filter, opacity;
+      transform-origin: center center;
+      transition: filter 0.14s linear, opacity 0.14s linear;
+    }
+
+    /* Refined Instrument Serif Display Typography */
+    .hero-brand-kicker {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.3rem, 4.2vw, 1.65rem);
+      letter-spacing: 0.02em;
+      text-transform: none;
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow: 0 0 22px rgba(255, 255, 255, 0.22);
+      margin-bottom: -2px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(3rem, 11vw, 5.4rem);
+      letter-spacing: -0.02em;
+      line-height: 0.96;
+    }
+    .hero-title-outline {
+      font-style: italic;
+      font-weight: 400;
+      -webkit-text-stroke: 0;
+      color: rgba(255, 255, 255, 0.84);
+      text-shadow: 0 0 28px rgba(255, 255, 255, 0.18);
+    }
+    .subpage-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      font-size: clamp(2.4rem, 8.5vw, 3.8rem);
+      line-height: 1.0;
+    }
+    .sheet-heading, .modal-title {
+      font-family: var(--font-display);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      font-size: clamp(1.55rem, 4.6vw, 2.05rem);
+    }
+    .brand-link {
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 1.28rem;
+      letter-spacing: -0.01em;
+    }
+    .deploy-btn {
+      font-family: var(--font-body);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      background: linear-gradient(180deg, #ffffff 0%, #dcdcdc 55%, #b8b8b8 100%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      color: #050505;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .deploy-btn:hover {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #000000;
+      box-shadow:
+        0 18px 44px rgba(255, 255, 255, 0.18),
+        inset 0 1px 0 #ffffff;
+    }
+
+    @media (max-width: 480px) {
+      .hero-title {
+        font-size: clamp(2.75rem, 12.2vw, 3.55rem);
+        line-height: 0.96;
+      }
+    }
+
+    /* Translucent Floating Liquid Glass Home Sections (No Opaque Boxy Walls) */
+    #page-home.is-active {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(32px, 6vw, 56px);
+      width: 100%;
+    }
+    .home-hero-wrap {
+      min-height: calc(100dvh - 110px);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-bottom: clamp(18px, 4vw, 42px);
+      position: relative;
+    }
+    .home-scroll-hint {
+      margin-top: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.56);
+    }
+    .home-scroll-hint span.red-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+    }
+
+    .ed-section {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      width: 100%;
+      min-width: 0;
+      padding: clamp(22px, 4.5vw, 38px);
+      border-radius: var(--radius-panel);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 28%, transparent 56%),
+        rgba(10, 10, 10, 0.72);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+      box-shadow:
+        0 28px 72px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 var(--glass-rim-top),
+        inset 0 -1px 0 var(--glass-rim-bottom);
+    }
+    .ed-section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--glass-hairline);
+    }
+    .ed-section-title {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: clamp(2.05rem, 7vw, 3.1rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: #ffffff;
+    }
+    .ed-section-title .matrix-glyph {
+      width: 20px;
+      height: 20px;
+      color: #ffffff;
+      opacity: 0.85;
+    }
+    .ed-head-link {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.74);
+      background: transparent;
+      border: 0;
+      padding: 4px 0;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .ed-head-link:hover { color: #ffffff; }
+
+    /* Clean Flowing Feature Rows (Zero Photos, Zero Boxy Cards) */
+    .feature-stack {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px 32px;
+      width: 100%;
+    }
+    @media (max-width: 720px) {
+      .feature-stack { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    }
+    .feature-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--glass-hairline);
+    }
+    .feature-card:last-child { border-bottom: 0; padding-bottom: 4px; }
+    @media (min-width: 721px) {
+      .feature-card:nth-last-child(2) { border-bottom: 0; padding-bottom: 4px; }
+    }
+    .feature-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.52);
+    }
+    .feature-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 4.8vw, 2.05rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      line-height: 1.08;
+      color: #ffffff;
+    }
+    .feature-desc {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.56;
+      color: rgba(255, 255, 255, 0.72);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    /* Reveal Choreography */
+    .reveal-block {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0);
+      transition: opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1), transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .reveal-block.is-inview {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal-block { opacity: 1; transform: none; transition: none; }
+    }
+
+    /* Surfaces */
+    .surface-grid {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+    }
+    .surface-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--glass-hairline);
+    }
+    .surface-card:first-child { padding-top: 6px; }
+    .surface-card:last-child { border-bottom: 0; padding-bottom: 4px; }
+    .surface-badge {
+      display: inline-flex;
+      width: fit-content;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: rgba(255, 255, 255, 0.88);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .surface-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 4.5vw, 1.95rem);
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+    .surface-copy {
+      margin: 0;
+      font-size: 0.91rem;
+      line-height: 1.54;
+      color: rgba(255, 255, 255, 0.72);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .surface-cmd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.62);
+      border: 1px solid var(--glass-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #ffffff;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+    .surface-cmd code {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .surface-cmd code::-webkit-scrollbar { display: none; }
+    .surface-dl-btn {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .surface-dl-btn:hover { background: #ffffff; color: #050505; }
+
+    /* FAQ Accordion */
+    .faq-list {
+      display: grid;
+      width: 100%;
+    }
+    .faq-item {
+      border-bottom: 1px solid var(--glass-hairline);
+    }
+    .faq-item:last-child { border-bottom: 0; }
+    .faq-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+      background: transparent;
+      border: 0;
+      color: #ffffff;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.98rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+    }
+    .faq-icon {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 255, 255, 0.78);
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      line-height: 1;
+      transition: transform 0.28s var(--ease-morph);
+    }
+    .faq-item.is-open .faq-icon { transform: rotate(45deg); }
+    .faq-panel {
+      display: none;
+      padding: 0 0 16px;
+      font-size: 0.91rem;
+      line-height: 1.56;
+      color: rgba(255, 255, 255, 0.72);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .faq-item.is-open .faq-panel { display: block; }
+
+    /* Floating Liquid Glass Footer (Zero Photo, Zero Boxy Wall) */
+    .ed-footer {
+      position: relative;
+      padding: clamp(24px, 5vw, 38px);
+      border-radius: var(--radius-panel);
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.08) 0%, transparent 45%),
+        rgba(10, 10, 10, 0.72);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+      box-shadow:
+        0 28px 72px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 var(--glass-rim-top),
+        inset 0 -1px 0 var(--glass-rim-bottom);
+      display: grid;
+      gap: 28px;
+    }
+    .ed-footer-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .ed-footer-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 400;
+      letter-spacing: -0.015em;
+      color: #ffffff;
+    }
+    .ed-footer-brand img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+    .ed-footer-gmail {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      text-decoration: none;
+      font-family: var(--font-body);
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .ed-footer-gmail:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.55);
+    }
+    .ed-footer-cols {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 640px) {
+      .ed-footer-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .ed-footer-col {
+      display: grid;
+      align-content: start;
+      gap: 9px;
+    }
+    .ed-footer-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.48);
+      margin-bottom: 4px;
+    }
+    .ed-footer-link {
+      background: transparent;
+      border: 0;
+      padding: 2px 0;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.86);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .ed-footer-link:hover { color: #ffffff; }
+    .ed-footer-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 16px;
+      border-top: 1px solid var(--glass-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.56);
+    }
+
+    /* Cute Pink Pixel Charms */
+    .pixel-pink {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: #ff3b4a;
+      filter: drop-shadow(0 0 6px rgba(255, 59, 74, 0.45));
+      shape-rendering: crispEdges;
+      vertical-align: middle;
+    }
+    .pixel-pink-sm {
+      width: 13px;
+      height: 13px;
+    }
+    .pixel-pink-lg {
+      width: 20px;
+      height: 20px;
+    }
+    @keyframes pixelFloat {
+      0%, 100% { transform: translate3d(0, 0, 0); opacity: 0.92; }
+      50% { transform: translate3d(0, -3px, 0); opacity: 1; }
+    }
+    .pixel-float {
+      animation: pixelFloat 2.8s ease-in-out infinite;
+    }
+    .matrix-glyph {
+      color: #ff3b4a;
+      filter: drop-shadow(0 0 5px rgba(255, 59, 74, 0.35));
+    }
+    .ed-section-title .matrix-glyph {
+      color: #ff3b4a;
+      opacity: 1;
+    }
+    .hero-kicker-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .footer-pixel-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Prevent synthetic faux-bolding on Instrument Serif (400 only) & crisp small UI labels */
+    .hero-title, .subpage-title, .sheet-heading, .sheet-section-title, .modal-title,
+    .ed-section-title, .feature-title, .surface-title, .ed-footer-brand {
+      font-family: var(--font-display);
+      font-weight: 400 !important;
+      font-synthesis-weight: none;
+      letter-spacing: -0.01em;
+    }
+    .sheet-section-title {
+      font-size: clamp(1.45rem, 4.5vw, 1.85rem);
+      line-height: 1.15;
+    }
+    .row-key {
+      font-family: var(--font-body) !important;
+      font-weight: 600 !important;
+      letter-spacing: -0.01em;
+    }
+    .surface-cmd code {
+      white-space: pre-wrap !important;
+      word-break: break-word;
+      overflow-x: visible !important;
+      line-height: 1.45;
+    }
+
+    /* GPU Compositor Scroll Blur Veil (zero per-frame canvas filter repaint) */
+    .scroll-blur-veil {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      background: rgba(0, 0, 0, 0.34);
+      opacity: 0;
+      will-change: opacity;
+      transform: translate3d(0, 0, 0);
+    }
+    .numeric-stage canvas {
+      will-change: transform;
+      transition: none !important;
+      filter: none !important;
+    }
+
+    /* Smooth Blur + Height FAQ Accordion */
+    .faq-panel {
+      display: grid !important;
+      grid-template-rows: 0fr;
+      padding: 0 !important;
+      opacity: 0;
+      filter: blur(7px);
+      transform: translate3d(0, -6px, 0);
+      transition:
+        grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s ease,
+        filter 0.36s ease,
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .faq-item.is-open .faq-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      filter: blur(0px);
+      transform: translate3d(0, 0, 0);
+      pointer-events: auto;
+    }
+    .faq-panel-inner {
+      overflow: hidden;
+      min-height: 0;
+    }
+    .faq-panel-body {
+      padding: 0 0 18px;
+      font-size: 0.91rem;
+      line-height: 1.56;
+      color: rgba(255, 255, 255, 0.74);
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    /* Smooth Blur Open/Close on Deploy Modal */
+    .modal-backdrop {
+      display: flex !important;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.32s ease;
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .modal-backdrop .modal-card {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translate3d(0, 18px, 0) scale(0.95);
+      transition:
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity, filter;
+    }
+    .modal-backdrop.is-open .modal-card {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* Refined Blur-In Route Enter */
+    @keyframes pageEnter {
+      from {
+        opacity: 0;
+        filter: blur(6px);
+        transform: translate3d(0, 14px, 0) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+
+    /* Ensure all interactive header controls are always clickable */
+    .brand-link, .morph-nav-wrap, .top-right-pill {
+      pointer-events: auto;
+    }
+
+    /* Precision optical alignment for hero kicker sparkle & hero bottom anchor */
+    .hero-kicker-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: -4px;
+    }
+    .hero-kicker-row .hero-brand-kicker {
+      margin-bottom: 0;
+    }
+    .hero-kicker-row .pixel-pink {
+      margin-top: 4px;
+      width: 14px;
+      height: 14px;
+    }
+    .home-hero-wrap {
+      min-height: calc(100dvh - 96px);
+      padding-bottom: clamp(8px, 2vw, 24px);
+    }
+
+    /* Centered Top Nav Capsule (top logo removed) */
+    .top-bar {
+      grid-template-columns: 1fr auto 1fr;
+    }
+    .morph-nav-wrap {
+      grid-column: 2;
+      justify-self: center;
+    }
+    .top-right-pill {
+      grid-column: 3;
+      justify-self: end;
+    }
+    @media (max-width: 720px) {
+      .top-bar {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .morph-nav-wrap {
+        grid-column: 1;
+        justify-self: center;
+        width: min(332px, calc(100vw - 32px));
+      }
+      .morph-glass-shell {
+        clip-path: inset(0px 0px calc(100% - 46px) 0px round 23px);
+      }
+      .morph-top-row {
+        padding: 5px 8px 5px 12px;
+      }
+    }
+    .dot-sym {
+      display: inline-block;
+      flex-shrink: 0;
+      vertical-align: middle;
+      shape-rendering: crispEdges;
+    }
+    .ed-head-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 120fps GPU-Composited Animations & Instant Touch Targets */
+    button, a, [data-route], .faq-trigger, .pill-tab, .pill-item, .surface-dl-btn {
+      touch-action: manipulation;
+    }
+    .ed-head-link {
+      min-height: 40px;
+      padding: 8px 10px;
+      margin: -8px -10px;
+      border-radius: 10px;
+      transition: color 0.18s ease, background-color 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ed-head-link:active, .ed-footer-link:active, .faq-trigger:active, button:active {
+      transform: scale(0.975);
+    }
+    .ed-footer-link {
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    /* Replace heavy per-frame blur animation with silky 120fps GPU opacity + translate3d */
+    @keyframes pageEnter {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0) scale(0.992);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+    .faq-panel {
+      display: grid !important;
+      grid-template-rows: 0fr;
+      padding: 0 !important;
+      opacity: 0;
+      filter: none !important;
+      transform: translate3d(0, -4px, 0);
+      transition:
+        grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: grid-template-rows, opacity, transform;
+    }
+    .faq-item.is-open .faq-panel {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    .modal-backdrop .modal-card {
+      filter: none !important;
+      transform: translate3d(0, 16px, 0) scale(0.96);
+      transition:
+        opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.is-open .modal-card {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .scroll-blur-veil {
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      background: rgba(0, 0, 0, 0.42);
+    }
+    @media (max-width: 720px) {
+      :root {
+        --glass-blur: 12px;
+      }
+    }
+
+    /* Hide digit-matrix face completely on all subpages (zero bleed/flash) */
+    body.is-subpage .numeric-stage,
+    body.is-subpage .scroll-blur-veil {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      transition: opacity 0.22s ease, visibility 0.22s ease;
+    }
+
+    /* Unified Phone + Desktop Alignment System */
+    .top-bar {
+      max-width: 1020px;
+      padding-inline: clamp(16px, 4vw, 32px);
+    }
+    .page-frame {
+      max-width: 1020px;
+      padding: 88px clamp(16px, 4vw, 32px) clamp(36px, 5vw, 60px);
+    }
+    .home-hero-wrap {
+      width: 100%;
+      max-width: 960px;
+      margin-inline: auto;
+      align-items: flex-start;
+    }
+    .hero-anchor {
+      align-self: flex-start !important;
+      justify-self: start !important;
+      width: 100%;
+      max-width: 640px;
+      margin-inline: 0;
+      text-align: left;
+    }
+    #page-home.is-active {
+      max-width: 960px;
+      margin-inline: auto;
+    }
+    .ed-section,
+    .ed-footer,
+    .subpage {
+      width: 100%;
+      max-width: 960px;
+      margin-inline: auto;
+    }
+    @media (min-width: 721px) {
+      .hero-actions {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        width: auto;
+      }
+      .deploy-btn {
+        width: auto;
+        min-width: 184px;
+      }
+      .hero-secondary-btn {
+        width: auto;
+        min-width: 112px;
+      }
+    }
+    @media (max-width: 720px) {
+      .page-frame {
+        padding: 82px 16px 28px;
+      }
+      .top-bar {
+        padding: 14px 16px;
+      }
+      .subpage {
+        padding-top: 12px;
+      }
+    }
+
+    /* Compact Footer & Social Icon Row */
+    .ed-footer {
+      padding: clamp(20px, 4vw, 28px);
+      gap: 20px;
+    }
+    .ed-footer-brand {
+      font-size: 1.55rem;
+      gap: 10px;
+    }
+    .ed-footer-brand img {
+      width: 24px;
+      height: 24px;
+    }
+    .ed-footer-cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 20px;
+    }
+    .ed-footer-col {
+      gap: 4px;
+    }
+    .ed-footer-link {
+      min-height: 28px;
+      font-size: 0.85rem;
+      padding: 2px 0;
+    }
+    .footer-socials {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 4px;
+    }
+    .footer-social-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-hairline);
+      background: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.88);
+      text-decoration: none;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      touch-action: manipulation;
+    }
+    .footer-social-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.48);
+      color: #ffffff;
+      transform: translate3d(0, -1px, 0);
+    }
+    .footer-social-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+    .ed-footer-bottom {
+      padding-top: 12px;
+      gap: 8px;
+      font-size: 0.68rem;
     }
   </style>
 </head>
@@ -1388,13 +2636,6 @@
 
   <!-- Fixed Top Header -->
   <header class="top-bar">
-    <a href="#home" class="brand-link" id="brandHome" data-route="home" aria-label="kerykon home">
-      <svg class="brand-mark-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="4" y="4" width="5" height="16" fill="currentColor" />
-        <polygon points="11,12 19,4 20,6 13,12 20,18 19,20" fill="currentColor" />
-      </svg>
-      <span class="brand-name">kerykon</span>
-    </a>
 
     <!-- Morphing Capsule Navigation -->
     <nav class="morph-nav-wrap" aria-label="Primary navigation">
@@ -1423,28 +2664,31 @@
         <div class="morph-menu-body" id="morphMenuBody" aria-hidden="true">
           <div class="menu-primary-group">
             <button type="button" class="menu-link-btn" data-route="agent">
-              <span>Agent</span>
+              <span class="menu-link-label"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="2" height="2" fill="currentColor"/><rect x="11" y="2" width="2" height="2" fill="currentColor"/><rect x="5" y="4" width="6" height="2" fill="currentColor"/><rect x="3" y="6" width="10" height="2" fill="currentColor"/><rect x="3" y="8" width="2" height="4" fill="currentColor"/><rect x="6" y="8" width="4" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="4" fill="currentColor"/><rect x="5" y="12" width="6" height="2" fill="currentColor"/></svg><span>Agent</span></span>
               <span class="menu-link-hint">Architecture</span>
             </button>
-            <button type="button" class="menu-link-btn" data-route="playground">
-              <span>Playground</span>
-              <span class="menu-link-hint">Live CLI</span>
+            <button type="button" class="menu-link-btn" data-route="info">
+              <span class="menu-link-label"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="7" y="2" width="2" height="2" fill="currentColor"/><rect x="6" y="5" width="4" height="2" fill="currentColor"/><rect x="7" y="7" width="2" height="5" fill="currentColor"/><rect x="5" y="12" width="6" height="2" fill="currentColor"/></svg><span>Info</span></span>
+              <span class="menu-link-hint">Contact &amp; Specs</span>
             </button>
             <button type="button" class="menu-link-btn" data-route="skills">
-              <span>Skills</span>
+              <span class="menu-link-label"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="7" y="1" width="2" height="2" fill="currentColor"/><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="2" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="5" width="2" height="6" fill="currentColor"/><rect x="12" y="6" width="2" height="2" fill="currentColor"/><rect x="5" y="7" width="6" height="2" fill="currentColor"/><rect x="4" y="11" width="2" height="2" fill="currentColor"/><rect x="10" y="11" width="2" height="2" fill="currentColor"/><rect x="7" y="13" width="2" height="2" fill="currentColor"/></svg><span>Skills</span></span>
               <span class="menu-link-hint">103+</span>
             </button>
             <button type="button" class="menu-link-btn" data-route="docs">
-              <span>Docs</span>
+              <span class="menu-link-label"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="8" height="2" fill="currentColor"/><rect x="3" y="4" width="2" height="10" fill="currentColor"/><rect x="11" y="4" width="2" height="2" fill="currentColor"/><rect x="13" y="6" width="2" height="8" fill="currentColor"/><rect x="5" y="6" width="6" height="2" fill="currentColor"/><rect x="5" y="9" width="6" height="2" fill="currentColor"/><rect x="5" y="12" width="8" height="2" fill="currentColor"/></svg><span>Docs</span></span>
               <span class="menu-link-hint">Setup</span>
             </button>
           </div>
 
           <hr class="menu-divider" />
 
-          <div class="menu-secondary-row">
-            <button type="button" class="menu-sub-btn" data-route="opensource">Open source</button>
-            <button type="button" class="menu-sub-btn" data-route="github">GitHub</button>
+          <div class="menu-secondary-row" style="flex-wrap: wrap;">
+            <button type="button" class="menu-sub-btn" data-route="security"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="currentColor"/><rect x="3" y="4" width="2" height="5" fill="currentColor"/><rect x="11" y="4" width="2" height="5" fill="currentColor"/><rect x="6" y="6" width="4" height="2" fill="currentColor"/><rect x="7" y="8" width="2" height="2" fill="currentColor"/><rect x="4" y="9" width="2" height="3" fill="currentColor"/><rect x="10" y="9" width="2" height="3" fill="currentColor"/><rect x="6" y="12" width="4" height="2" fill="currentColor"/></svg><span>Security</span></button>
+            <button type="button" class="menu-sub-btn" data-route="about"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="2" width="4" height="4" fill="currentColor"/><rect x="4" y="7" width="8" height="2" fill="currentColor"/><rect x="3" y="9" width="10" height="5" fill="currentColor"/></svg><span>About Me</span></button>
+            <button type="button" class="menu-sub-btn" data-route="opensource"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="2" y="5" width="2" height="6" fill="currentColor"/><rect x="4" y="11" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="12" y="5" width="2" height="6" fill="currentColor"/><rect x="10" y="11" width="2" height="2" fill="currentColor"/><rect x="7" y="5" width="2" height="6" fill="currentColor"/></svg><span>Open source</span></button>
+            <button type="button" class="menu-sub-btn" data-route="github"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="2" height="2" fill="currentColor"/><rect x="10" y="2" width="2" height="2" fill="currentColor"/><rect x="3" y="4" width="10" height="6" fill="currentColor"/><rect x="5" y="10" width="2" height="2" fill="currentColor"/><rect x="9" y="10" width="2" height="2" fill="currentColor"/><rect x="4" y="12" width="8" height="2" fill="currentColor"/></svg><span>GitHub</span></button>
+            <button type="button" class="menu-sub-btn" data-route="terms"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="2" fill="currentColor"/><rect x="3" y="4" width="2" height="10" fill="currentColor"/><rect x="11" y="4" width="2" height="10" fill="currentColor"/><rect x="5" y="6" width="6" height="2" fill="currentColor"/><rect x="5" y="9" width="4" height="2" fill="currentColor"/><rect x="5" y="12" width="6" height="2" fill="currentColor"/></svg><span>Terms</span></button>
           </div>
         </div>
       </div>
@@ -1457,40 +2701,201 @@
     <main class="pages-host">
       <!-- 1. HOME -->
       <section class="page-view is-active" id="page-home" data-page="home" aria-labelledby="heroHeading">
-        <div class="hero-anchor">
-          <div class="hero-eyebrow">
-            <span class="hero-dot" aria-hidden="true"></span>
-            <span>v1.0.0 · Termux, Linux, macOS, Windows</span>
-          </div>
+        <div class="home-hero-wrap">
+          <div class="hero-anchor">
+            <div class="hero-kicker-row"><span class="hero-brand-kicker">kerykon</span><svg class="pixel-pink pixel-float" viewBox="0 0 16 16" aria-hidden="true"><rect x="7" y="1" width="2" height="4" fill="#ff3b4a"/><rect x="7" y="11" width="2" height="4" fill="#ff3b4a"/><rect x="1" y="7" width="4" height="2" fill="#ff3b4a"/><rect x="11" y="7" width="4" height="2" fill="#ff3b4a"/><rect x="5" y="5" width="6" height="6" fill="#ff6e7a"/><rect x="7" y="7" width="2" height="2" fill="#ffffff"/></svg></div>
 
-          <h1 class="hero-title" id="heroHeading">
-            One pocket <span class="hero-title-outline">AI</span> agent
-          </h1>
+            <h1 class="hero-title" id="heroHeading">
+              One pocket <span class="hero-title-outline">CLI AI</span> agent
+            </h1>
 
-          <p class="hero-lead">
-            Kerykon is a single-dependency Python CLI agent built for Termux and desktop. It pairs a local SQLite FTS5 vault with 103+ lazy-loaded skills and a 5-layer token-saving router.
-          </p>
+            <p class="hero-lead">
+              Kerykon is a single-dependency Python CLI agent built for Termux and desktop. It pairs a local SQLite FTS5 vault with 103+ lazy-loaded skills and a 5-layer token-saving router.
+            </p>
 
-          <div class="hero-actions">
-            <button type="button" class="deploy-btn" id="deployBtn">
-              <svg class="deploy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 19V5" />
-                <path d="M5 12l7-7 7 7" />
-              </svg>
-              <span class="deploy-label">Deploy</span>
-            </button>
+            <div class="hero-actions">
+              <button type="button" class="deploy-btn" id="deployBtn">
+                <svg class="deploy-icon dot-sym" width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="8" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/><rect x="5" y="5" width="2" height="2" fill="currentColor"/><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="5" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/></svg>
+                <span class="deploy-label">Deploy</span>
+              </button>
 
-            <button type="button" class="hero-secondary-btn" data-route="playground">Try Playground</button>
-            <button type="button" class="hero-secondary-btn" data-route="docs">Docs</button>
+              <button type="button" class="hero-secondary-btn" data-route="info">Info</button>
+              <button type="button" class="hero-secondary-btn" data-route="docs">Docs</button>
+            </div>
           </div>
         </div>
+
+        <!-- Editorial Dot-Painting Features -->
+        <section class="ed-section" aria-labelledby="featuresHeading">
+          <div class="ed-section-head">
+            <h2 class="ed-section-title" id="featuresHeading"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="7" y="1" width="2" height="2" fill="currentColor"/><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="2" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="5" width="2" height="6" fill="currentColor"/><rect x="12" y="6" width="2" height="2" fill="currentColor"/><rect x="5" y="7" width="6" height="2" fill="currentColor"/><rect x="4" y="11" width="2" height="2" fill="currentColor"/><rect x="10" y="11" width="2" height="2" fill="currentColor"/><rect x="7" y="13" width="2" height="2" fill="currentColor"/></svg><span>Features</span></h2>
+            <button type="button" class="ed-head-link" data-route="agent"><span>Architecture</span><svg class="dot-sym" width="13" height="13" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="11" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/></svg></button>
+          </div>
+
+          <div class="feature-stack">
+            <article class="feature-card reveal-block">
+              <span class="feature-kicker">#1 CONNECT</span>
+              <h3 class="feature-title">Lives on Every CLI Surface</h3>
+              <p class="feature-desc">Run one agent across Termux (Android), Linux, macOS, Windows, Telegram control bot, and stdio MCP server with a single SQLite vault.</p>
+            </article>
+
+            <article class="feature-card reveal-block">
+              <span class="feature-kicker">#2 REMEMBER</span>
+              <h3 class="feature-title">Persistent Local Memory</h3>
+              <p class="feature-desc">Backed by SQLite WAL + FTS5 full-text search alongside SOUL.md, USER.md, and MEMORY.md—so context stays on your device and never bloats prompts.</p>
+            </article>
+
+            <article class="feature-card reveal-block">
+              <span class="feature-kicker">#3 CONTROL</span>
+              <h3 class="feature-title">Routines &amp; Draft Approvals</h3>
+              <p class="feature-desc">Schedule unattended background /routines and gate risky actions behind human-in-the-loop /drafts and /approve checkpoints with audit logs.</p>
+            </article>
+
+            <article class="feature-card reveal-block">
+              <span class="feature-kicker">#4 ROUTE</span>
+              <h3 class="feature-title">5-Layer Token Router</h3>
+              <p class="feature-desc">Lazy-loads only the top-8 matched skills from 103+ Markdown modules, prunes unused tool schemas, compacts turns, and routes across Groq, OpenAI, Anthropic, Gemini, OpenRouter, or Ollama.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Kerykon In Any Surface -->
+        <section class="ed-section" aria-labelledby="surfacesHeading">
+          <div class="ed-section-head">
+            <h2 class="ed-section-title" id="surfacesHeading"><svg class="pixel-pink pixel-pink-lg pixel-float" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="2" height="3" fill="#ff3b4a"/><rect x="12" y="2" width="2" height="3" fill="#ff3b4a"/><rect x="4" y="4" width="8" height="2" fill="#ff3b4a"/><rect x="2" y="5" width="12" height="7" fill="#ff3b4a"/><rect x="4" y="12" width="8" height="2" fill="#ff3b4a"/><rect x="4" y="7" width="2" height="2" fill="#111111"/><rect x="10" y="7" width="2" height="2" fill="#111111"/><rect x="7" y="9" width="2" height="1" fill="#ffc2c7"/><rect x="3" y="9" width="1" height="1" fill="#ffc2c7"/><rect x="12" y="9" width="1" height="1" fill="#ffc2c7"/></svg><span>In Any Surface</span></h2>
+            <button type="button" class="ed-head-link" data-route="docs"><span>Full docs</span><svg class="dot-sym" width="13" height="13" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="11" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/></svg></button>
+          </div>
+
+          <div class="surface-grid">
+            <div class="surface-card reveal-block is-featured">
+              <span class="surface-badge">Recommended</span>
+              <h3 class="surface-title">Termux (Android)</h3>
+              <p class="surface-copy">Built for pocket deployment with <span class="row-mono">termux-wake-lock</span> and background daemon support.</p>
+              <div class="surface-cmd">
+                <code>pkg install python git &amp;&amp; pip install httpx</code>
+                <button type="button" class="surface-dl-btn" data-dl="pkg install python git && git clone https://github.com/rezuca/kerykon.git && cd kerykon && pip install httpx" data-fn="kerykon-termux.sh">Download</button>
+              </div>
+            </div>
+
+            <div class="surface-card reveal-block">
+              <span class="surface-badge">Desktop</span>
+              <h3 class="surface-title">Linux / macOS / Windows</h3>
+              <p class="surface-copy">Single-dependency Python 3 CLI agent with zero telemetry and instant onboarding wizard.</p>
+              <div class="surface-cmd">
+                <code>git clone https://github.com/rezuca/kerykon.git</code>
+                <button type="button" class="surface-dl-btn" data-dl="git clone https://github.com/rezuca/kerykon.git && cd kerykon && pip install httpx && python3 kerykon.py" data-fn="kerykon-desktop.sh">Download</button>
+              </div>
+            </div>
+
+            <div class="surface-card reveal-block">
+              <span class="surface-badge">Remote</span>
+              <h3 class="surface-title">Telegram Bot</h3>
+              <p class="surface-copy">Message your local phone or server agent from anywhere with instant /drafts approvals.</p>
+              <div class="surface-cmd">
+                <code>kerykon bot</code>
+                <button type="button" class="surface-dl-btn" data-dl="kerykon bot" data-fn="kerykon-bot.sh">Download</button>
+              </div>
+            </div>
+
+            <div class="surface-card reveal-block">
+              <span class="surface-badge">Protocol</span>
+              <h3 class="surface-title">MCP Stdio Server</h3>
+              <p class="surface-copy">Expose Kerykon's local memory vault and 51+ native tools to external MCP-compatible clients.</p>
+              <div class="surface-cmd">
+                <code>kerykon mcp</code>
+                <button type="button" class="surface-dl-btn" data-dl="kerykon mcp" data-fn="kerykon-mcp.sh">Download</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- FAQs Accordion -->
+        <section class="ed-section" aria-labelledby="faqHeading">
+          <div class="ed-section-head">
+            <h2 class="ed-section-title" id="faqHeading"><svg class="matrix-glyph" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="2" fill="currentColor"/><rect x="3" y="4" width="2" height="10" fill="currentColor"/><rect x="11" y="4" width="2" height="10" fill="currentColor"/><rect x="5" y="6" width="6" height="2" fill="currentColor"/><rect x="5" y="9" width="4" height="2" fill="currentColor"/><rect x="5" y="12" width="6" height="2" fill="currentColor"/></svg><span>FAQs</span></h2>
+            <button type="button" class="ed-head-link" data-route="terms"><span>Terms</span><svg class="dot-sym" width="13" height="13" viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="11" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/></svg></button>
+          </div>
+
+          <div class="faq-list" id="faqList">
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>What makes Kerykon different from heavy agent frameworks?</span>
+                <span class="faq-icon" aria-hidden="true"><svg class="dot-sym" width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="8" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/></svg></span>
+              </button>
+              <div class="faq-panel"><div class="faq-panel-inner"><div class="faq-panel-body">Kerykon ships with a single Python dependency (<span class="row-mono">httpx</span>), runs natively in Termux on Android as well as desktop, and replaces bloated tool dumps with a 5-layer token router and SQLite FTS5 vault.</div></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Which AI model providers are supported?</span>
+                <span class="faq-icon" aria-hidden="true"><svg class="dot-sym" width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="8" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/></svg></span>
+              </button>
+              <div class="faq-panel"><div class="faq-panel-inner"><div class="faq-panel-body">You bring your own keys in <span class="row-mono">~/.kerykon/.env</span> and switch freely between Groq, OpenAI, Anthropic, Google Gemini, OpenRouter, or local Ollama with automatic 429 fallback.</div></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>Does my data stay local?</span>
+                <span class="faq-icon" aria-hidden="true"><svg class="dot-sym" width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="8" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/></svg></span>
+              </button>
+              <div class="faq-panel"><div class="faq-panel-inner"><div class="faq-panel-body">Yes. Conversations, skills, routines, and memory live inside <span class="row-mono">~/.kerykon/kerykon.db</span> on your own machine with zero Kerykon telemetry.</div></div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span>How does skill auto-learning work?</span>
+                <span class="faq-icon" aria-hidden="true"><svg class="dot-sym" width="14" height="14" viewBox="0 0 18 18" aria-hidden="true"><rect x="8" y="2" width="2" height="2" fill="currentColor"/><rect x="8" y="5" width="2" height="2" fill="currentColor"/><rect x="8" y="8" width="2" height="2" fill="currentColor"/><rect x="8" y="11" width="2" height="2" fill="currentColor"/><rect x="8" y="14" width="2" height="2" fill="currentColor"/><rect x="2" y="8" width="2" height="2" fill="currentColor"/><rect x="5" y="8" width="2" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="2" fill="currentColor"/><rect x="14" y="8" width="2" height="2" fill="currentColor"/></svg></span>
+              </button>
+              <div class="faq-panel"><div class="faq-panel-inner"><div class="faq-panel-body">When Kerykon solves a recurring workflow, <span class="row-mono">auto_learn_skill</span> writes a reusable Markdown module (<span class="row-mono">auto_*.md</span>) that lazy-loads automatically when relevant—zero retraining required.</div></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Liquid Glass Footer -->
+        <footer class="ed-footer">
+          <div class="ed-footer-top">
+            <div class="ed-footer-brand">
+              <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAKKUlEQVR42u3dwa7jVh0H4F88d+4UUbWoLZTZwIJHgBWwRQLBgl0XgIT6AogX4AF4Azawg+4QG8QGkECiG8QzFAlUChTUisL01rFZTKLrOWM7yZ0bJ9f+Pmk0c3OTeGyf8zv/4zj2qm3bAMtU2QQgAAABAAgAQAAAAgAQAIAAAAQAIAAAAQAIAEAAAAIAEACAAAAEACAAAAEACABAAAACABAAgAAABAAgAAABAAgAQAAAAgAQAIAAAAQAIAAAAQAIAEAAgAAABAAgAIAFuZj5+q2S/DDJZ5PUN1zfVZJ24PGudZIHSX6V5Eea1lG8nuTrST4cGbyaze+azc9tZ1+1ncfTeaz7umzayv0kbyX5wcD+n0cHadt27gHwdpJXJ1zmL5J8U189ijeSvDbh8t5J8nDOAXCxgEbzbpKXi4Q/hm2F8b5+ejTvb7ZzfeS2u20r75gCzGMdLyYIgO2y7umnR3Ov02anCIDZ9w8HAblrUzr9wwoCAgDtFRsU7RUbFBAAgAAABMAJrGwCBAAgAAABAAgAQADMW2sTHI0DrAIAEAD7jxirEywTBAAgAAABAAgAQAAAAgAQALYpaKyAALjj1jaBbXtXXNgEt+4TSS5z8+8ElGcStgOPP4vyPduR5afnOafyiuYlAM59W341j+9HOEXF1vQ8PvRY33NO4VmW/ZJ2KwDuwrTqJZsBAbBcjU0wSQWEANBQQUMFBADoH1YQEACAAAAEACAAAAEACAAQAIAAAAQAIAAAAQAIAOsIOgcgAAABAAgAQAAAAgAQAMC5c1nw47g6wX6cOsybJPUC1lMAcLDLhVSPl3a1AOB6RKyS/DPJT5N8tPm5GRi1mhuMZuXNPFebauOLSb58w/e86Xr+LsmbmxC4rTshdderLZZ5L8m3k7w60XoKAG7UMX6d5HsTL/vzSf64KcmPPSpvl/H9JH+aeD1f3YSAALjFMo67b7WQtqO92qCAAAAEACAAbFPQWAEBAAgAQABMrbEJEACAAAAEACAAAAEACABAAAACABAAgAAABAAgAAABAAgAQAAAAmAn388HFcCst+lSlrlayDIFwC2O/u3Ey/zwBOv534Us8+pEbWi2pr434OeSfCbJuid8Dk3a1Y7fNUleSPLpicJu+/5fSPKVA4Jn9YzLrJN8bcJA3y7ju0l+uWlD23Vti/U6NHzbzuvKG4VWeXwPxCkHrleSfCPJf4r/XwbWrS3259Bzhtb9XpI/J3lrsvKmbScdIN9I8ppZAgz6SZLX51oB/D3Jo00pN9W95Z87Qck4dal6cYJ9WW/+TOnyBNPWRxNOby6T/G3OU4D7mw5ZTRgAU6tOEDqnmj4u4fbyz03Ybi43fWTSxjqltQoPdlaQsw0A4MzKVWChfVIAgLQBBAAgAAABAEyjyfXHfz4GBOYZAL6bD+P9sJ1zAABn5MImgLOZ/zsGAAsMgFN8s1IAwJnM/y9OdQxg6ilAa39Db+m/tZpzAADjATDrKcDKfocn+l/VCYRk4mtmOAYA06tHKoFJ++TUUwBXBIInR/xtANTF444BwEzn/c25HA8wBYDpR/1y3n9xqr6oAoDp5/1lNXCygVgAwHRz/aHHmqUEQLtJwrE5T3PH15F5duDben1f52+SfJQT3Mty6s7xILtvKOG4BOekOtLrm87UYDsNqKbuk1PfG/DjeXzDznX2Oymoe4PIQ04i2t4c9Pkkv0/y8NRzLe7cqF8l+WuSLyX5II9v3Nm9aWl7QPvdtzquNsv631wrgA82f6byTpL3NgEAh3ovj+/Wq7y5w+tn1EcfWWgA+PYh2tCCAwAQAIAAAAQAIABAANgEIAAAAQAIAEAAwMI1AsBOBAEACADQP6wgIAAAAQAz5VMAWHDHFwBg1J8v18yH647f/XOhAoBlj/qzv6akCgCmu0uVAIAzU/d09loAcIwRhfOYsvbdprvpORYQAcApGyrHG/HLkb786K8WANy0gf1jYKTZ/rvZER6HjD7l86uRaqQaGQmbHaPkPpVNNTC6HlotVUWH3P78MMnlLVRk9Y6QrrKQu0oJgNvt+BdJfp7kW7n5EeTVga8tn1/eRHWf360G/n1ufpzkO51tfWi5XxcB0/QEXLN53uUSqgABcPvz/nfz+F7v3L5/71lVjO2fuqfCSKfjOwYw0445lXv66dm112aPvxfT6VUA8wqcJWmfocM3nfZe77HfmjgRCO5kuA6N9FcHvo9jAEbko41S3P623VXqD7WL8t/r7P6kQADAiYO9Kkbq8sSeqvN4+fl/s+cyBAAHWdkEk6kP+LnJ058AjFUCizgPwGXBj98oOc4+LY/cNz2/P7Q9VD3vrwJABXBmYd53Zl9TtOmqeHzfkn8tAJYzdzwGBwFPGwZXnTJ/7OO+aqSTbx+f/b5c0hSg7owI9QTL4/ghXo9MDeo93qMcDNo9phAqgJnNIxdxsGcm2qLs3/5djub7HOXfjvDrpc37lxYAbU/p121A2zPEhMDdqea6ZX5Z5ZXV7T7nAjTZfa6AAJjBFKDqWeehr7DetDoQJMcP84s9OnD5deLy8XZHB3cQcMZB0NdRmx0Nq9LBz0ad/T/qKyuA9Y7QqDrTAwEwk8aSgdG8HCXGTv8snzt0oYy1/jnJPr3YYz8NlfJD+7msAH0ZaEajf9Mz2nc7c99R4bGyvny/7UUkOG2F192H7R7z/3LK53oAM5w3XuX6wFFVjCJ1+q8KU+3Z+U0Lpu/k7Uj53j2ms8r1iT1jHb8pXjcWHAJgBo1o22Gv8vSnAGPlfQaqg6FTUrn9MN927LF9u+6ZAg61gWbJ+2wpnwI0Izu96vm5HEmGLpBZ5enbSDkTcNoKoOzw6/QfuD3koqdOBV7A6D80wjcDlUB6OnuT8W+Xcbz9eL8n3Oue4O8L/KT/m4Hlax0EnIF6oIPuuix0MzDXr3eMTkxXCXRH/2agvK8yfL5AGQzt0vbpEg5eVZ3SMAM7f5/XV0XDGrrAhCnAcY8BbPfbR5t9usqTV/TNwBRg6LjOtuOvB6YBKoCZHQfYp8PXI+9RFR1/7JtnHGfk7273amRfDb2+GXl+929TgBn4sBidyxtf7DMlGAuCxX10dAYVwFDJv6ujd60Hpn3d6wioAGZgvQmBR3nyYhHVQKlfHuirst9tsrZfN3Ym4HH35aM8feOVcl6/K4z7Krbu68YOEAqAO+blJJ9M8rH0f+tv7ISfamCU6Xvu9sSiF/TTo3kxyfNJPpXrsy7rgX0xFhC7jgddbZbztgC4+36W5A+bKiB5+iSSsdJ/1Sk77/WUo6vi5xeT/EY/PZrfbjrmvzb7oxmZKuxTDbQjxwQeJPnL3Dfoqm0dtIalcg47CABAAAACABAAgAAABAAgAAABAAgAQAAAAgAQAIAAAAQAIAAAAQAIAEAAAAIAEACAAAAEACAAAAEACABAAAACABAAgAAABAAgAAABAAgAQAAAAgAQACAAbAIQAIAAAAQAsAj/B84l2vh1Qqi4AAAAAElFTkSuQmCC" alt="Kerykon mascot" />
+              <span>kerykon</span>
+            </div>
+            <a class="ed-footer-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=team.rezuca@gmail.com&amp;su=Kerykon" target="_blank" rel="noopener noreferrer">
+              <svg class="dot-sym" width="15" height="13" viewBox="0 0 19 19" aria-hidden="true"><rect x="1" y="3" width="2" height="2" fill="currentColor"/><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="7" y="3" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="13" y="3" width="2" height="2" fill="currentColor"/><rect x="16" y="3" width="2" height="2" fill="currentColor"/><rect x="1" y="6" width="2" height="2" fill="currentColor"/><rect x="1" y="9" width="2" height="2" fill="currentColor"/><rect x="1" y="12" width="2" height="2" fill="currentColor"/><rect x="16" y="6" width="2" height="2" fill="currentColor"/><rect x="16" y="9" width="2" height="2" fill="currentColor"/><rect x="16" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="12" width="2" height="2" fill="currentColor"/><rect x="7" y="12" width="2" height="2" fill="currentColor"/><rect x="10" y="12" width="2" height="2" fill="currentColor"/><rect x="13" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="9" width="2" height="2" fill="currentColor"/><rect x="10" y="9" width="2" height="2" fill="currentColor"/><rect x="13" y="6" width="2" height="2" fill="currentColor"/></svg>
+              Gmail Me
+            </a>
+          </div>
+
+          <div class="ed-footer-cols">
+            <div class="ed-footer-col">
+              <span class="ed-footer-label">Product</span>
+              <button type="button" class="ed-footer-link" data-route="agent">Agent</button>
+              <button type="button" class="ed-footer-link" data-route="skills">Skills (103+)</button>
+              <button type="button" class="ed-footer-link" data-route="docs">Docs</button>
+              <button type="button" class="ed-footer-link" data-route="about">About Me</button>
+            </div>
+            <div class="ed-footer-col">
+              <span class="ed-footer-label">Trust &amp; Info</span>
+              <button type="button" class="ed-footer-link" data-route="info">Info</button>
+              <button type="button" class="ed-footer-link" data-route="security">Security</button>
+              <button type="button" class="ed-footer-link" data-route="opensource">Open source</button>
+              <button type="button" class="ed-footer-link" data-route="terms">Terms &amp; Conditions</button>
+            </div>
+          </div>
+
+          <div class="footer-socials" aria-label="Social links">
+            <a class="footer-social-btn" href="https://github.com/rezuca/kerykon" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.03 11.03 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg></a>
+            <a class="footer-social-btn" href="https://www.youtube.com/@kerykon" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2C0 8.08 0 12 0 12s0 3.92.5 5.8a3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14c.5-1.88.5-5.8.5-5.8s0-3.92-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg></a>
+            <a class="footer-social-btn" href="https://www.instagram.com/rezucai" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1" fill="currentColor" stroke="none"/></svg></a>
+          </div>
+
+          <div class="ed-footer-bottom">
+            <span class="footer-pixel-row"><svg class="pixel-pink pixel-pink-sm pixel-float" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="3" height="2" fill="#ff3b4a"/><rect x="10" y="3" width="3" height="2" fill="#ff3b4a"/><rect x="2" y="5" width="5" height="3" fill="#ff3b4a"/><rect x="9" y="5" width="5" height="3" fill="#ff3b4a"/><rect x="7" y="6" width="2" height="2" fill="#ff6e7a"/><rect x="3" y="8" width="10" height="2" fill="#ff3b4a"/><rect x="5" y="10" width="6" height="2" fill="#ff3b4a"/><rect x="7" y="12" width="2" height="2" fill="#ff3b4a"/><rect x="4" y="5" width="2" height="2" fill="#ffc2c7"/></svg><span>kerykon</span></span>
+            <span>MIT License &middot; Zero Telemetry</span>
+          </div>
+        </footer>
       </section>
 
       <!-- 2. AGENT ARCHITECTURE -->
       <section class="page-view" id="page-agent" data-page="agent" aria-labelledby="agentHeading">
         <div class="subpage">
           <div class="subpage-header">
-            <h1 class="subpage-title" id="agentHeading">kerykon core</h1>
+            <h1 class="subpage-title subpage-title-row" id="agentHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="2" height="2" fill="currentColor"/><rect x="11" y="2" width="2" height="2" fill="currentColor"/><rect x="5" y="4" width="6" height="2" fill="currentColor"/><rect x="3" y="6" width="10" height="2" fill="currentColor"/><rect x="3" y="8" width="2" height="4" fill="currentColor"/><rect x="6" y="8" width="4" height="2" fill="currentColor"/><rect x="11" y="8" width="2" height="4" fill="currentColor"/><rect x="5" y="12" width="6" height="2" fill="currentColor"/></svg><span>kerykon core</span></h1>
             <p class="subpage-copy">
               Engineered to run fast on mobile hardware with one runtime dependency (httpx), strict pairing gates, and zero cloud lock-in.
             </p>
@@ -1531,103 +2936,100 @@
               </div>
             </div>
 
-            <div class="sheet-actions">
-              <div class="action-group">
-                <button type="button" class="glass-action" data-route="playground">Open Playground</button>
-                <button type="button" class="glass-action-ghost" data-route="skills">Browse 103+ Skills</button>
-              </div>
-              <span class="row-mono">Single dependency · httpx</span>
-            </div>
+            
           </div>
         </div>
       </section>
 
-      <!-- 3. INTERACTIVE PLAYGROUND -->
-      <section class="page-view" id="page-playground" data-page="playground" aria-labelledby="playHeading">
+      <!-- 3. INFO & OVERVIEW -->
+      <section class="page-view" id="page-info" data-page="info" aria-labelledby="infoHeading">
         <div class="subpage">
           <div class="subpage-header">
-            <h1 class="subpage-title" id="playHeading">Playground</h1>
+            <h1 class="subpage-title subpage-title-row" id="infoHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="7" y="2" width="2" height="2" fill="currentColor"/><rect x="6" y="5" width="4" height="2" fill="currentColor"/><rect x="7" y="7" width="2" height="5" fill="currentColor"/><rect x="5" y="12" width="6" height="2" fill="currentColor"/></svg><span>Info</span></h1>
             <p class="subpage-copy">
-              Test Kerykon CLI commands, inspect token routing, or generate a custom onboarding configuration right in your browser.
+              Official channels, architecture breakdown, supported providers, and core specifications for Kerykon.
             </p>
           </div>
 
           <div class="glass-sheet">
-            <div class="pill-tabs" role="tablist" aria-label="Playground modes">
-              <button type="button" class="pill-tab is-active" data-playmode="cli" role="tab" aria-selected="true">CLI Simulator</button>
-              <button type="button" class="pill-tab" data-playmode="onboard" role="tab" aria-selected="false">Onboard Configurator</button>
-            </div>
-
-            <!-- CLI SIMULATOR -->
-            <div id="playCliPanel" style="display: grid; gap: 14px;">
-              <div class="chip-row">
-                <button type="button" class="chip-btn" data-cmd="/status">/status</button>
-                <button type="button" class="chip-btn" data-cmd="/skills">/skills</button>
-                <button type="button" class="chip-btn" data-cmd="/vault search termux">/vault search termux</button>
-                <button type="button" class="chip-btn" data-cmd="/routines">/routines</button>
-                <button type="button" class="chip-btn" data-cmd="summarize my inbox and draft replies">Run agent task</button>
-                <button type="button" class="chip-btn" id="clearTermBtn">Clear</button>
+            <h2 class="sheet-section-title">Creator &amp; Official Channels</h2>
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">Creator</span>
+                <p class="row-val">Rishad Alam (<span class="row-mono">rezuca</span>)</p>
               </div>
-
-              <div class="terminal-box">
-                <div class="terminal-header">
-                  <span>~/kerykon · termux-android · safe-mode: ON</span>
-                  <span id="termStats">cache: 0 hits · 0 tok saved</span>
+              <div class="editorial-row">
+                <span class="row-key">YouTube</span>
+                <p class="row-val"><a href="https://www.youtube.com/@kerykon" target="_blank" rel="noopener noreferrer" class="inline-link row-mono">@kerykon</a></p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Instagram</span>
+                <p class="row-val">
+                  <a href="https://www.instagram.com/rezucai" target="_blank" rel="noopener noreferrer" class="inline-link row-mono">@rezucai</a>
+                  &nbsp;&middot;&nbsp;
+                  <a href="https://www.instagram.com/rishad.xe" target="_blank" rel="noopener noreferrer" class="inline-link row-mono">@rishad.xe</a>
+                </p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">GitHub</span>
+                <p class="row-val"><a href="https://github.com/rezuca/kerykon" target="_blank" rel="noopener noreferrer" class="inline-link row-mono">github.com/rezuca/kerykon</a></p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Contact</span>
+                <div class="row-val">
+                  <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=team.rezuca@gmail.com&amp;su=Kerykon" target="_blank" rel="noopener noreferrer" class="glass-action-ghost" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none;">
+                    <svg class="dot-sym" width="15" height="13" viewBox="0 0 19 19" aria-hidden="true"><rect x="1" y="3" width="2" height="2" fill="currentColor"/><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="7" y="3" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="13" y="3" width="2" height="2" fill="currentColor"/><rect x="16" y="3" width="2" height="2" fill="currentColor"/><rect x="1" y="6" width="2" height="2" fill="currentColor"/><rect x="1" y="9" width="2" height="2" fill="currentColor"/><rect x="1" y="12" width="2" height="2" fill="currentColor"/><rect x="16" y="6" width="2" height="2" fill="currentColor"/><rect x="16" y="9" width="2" height="2" fill="currentColor"/><rect x="16" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="12" width="2" height="2" fill="currentColor"/><rect x="7" y="12" width="2" height="2" fill="currentColor"/><rect x="10" y="12" width="2" height="2" fill="currentColor"/><rect x="13" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="9" width="2" height="2" fill="currentColor"/><rect x="10" y="9" width="2" height="2" fill="currentColor"/><rect x="13" y="6" width="2" height="2" fill="currentColor"/></svg>
+                    <span>Gmail Me</span>
+                  </a>
                 </div>
-                <div class="terminal-log" id="terminalLog"></div>
-                <form class="terminal-input-row" id="terminalForm">
-                  <span class="term-prompt">kerykon &gt;</span>
-                  <input type="text" class="term-input" id="terminalInput" placeholder="Type a command (/status, /skills, /help) or prompt..." autocomplete="off" />
-                  <button type="submit" class="code-copy-btn">Run</button>
-                </form>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-sheet">
+            <h2 class="sheet-section-title">Project Specifications</h2>
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">Release</span>
+                <p class="row-val"><span class="row-mono">v1.0.0</span> · MIT License · Zero telemetry</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Platforms</span>
+                <p class="row-val">Termux (Android), Linux, macOS, and Windows</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Runtime</span>
+                <p class="row-val">Python 3 CLI with a single runtime dependency (<span class="row-mono">httpx</span>)</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Memory Vault</span>
+                <p class="row-val">Local SQLite WAL + FTS5 (<span class="row-mono">~/.kerykon/kerykon.db</span>), <span class="row-mono">SOUL.md</span>, <span class="row-mono">USER.md</span>, and <span class="row-mono">MEMORY.md</span></p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Capabilities</span>
+                <p class="row-val">103+ lazy-loaded skills, 51+ native tools, 5-layer token router, Telegram bot, Termux daemon, and stdio MCP server</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-sheet">
+            <h2 class="sheet-section-title">Providers &amp; Token-Saving Stack</h2>
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">Providers</span>
+                <p class="row-val">Groq, OpenAI, Anthropic, Google Gemini, OpenRouter, and local Ollama / OpenAI-compatible endpoints with automatic <span class="row-mono">429</span> fallback.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Token Router</span>
+                <p class="row-val">Dynamic tool pruning (-68% schema overhead), top-8 skill matching, <span class="row-mono">gpt-oss-20b</span> auto-compaction, <span class="row-mono">20b</span>/<span class="row-mono">120b</span> tiering, and 0-token <span class="row-mono">reply_cache</span>.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Learning Loop</span>
+                <p class="row-val"><span class="row-mono">auto_learn_skill</span> synthesizes reusable <span class="row-mono">auto_*.md</span> skill files automatically after multi-tool workflows.</p>
               </div>
             </div>
 
-            <!-- ONBOARD CONFIGURATOR -->
-            <div id="playOnboardPanel" style="display: none; gap: 16px;">
-              <div class="form-row-2">
-                <label class="field-label">
-                  Model / Auth Provider
-                  <select class="glass-select" id="cfgProvider">
-                    <option value="groq">Groq · Fast free tier</option>
-                    <option value="openai">OpenAI · GPT-4o / 4.1</option>
-                    <option value="openrouter">OpenRouter · Multi-provider</option>
-                    <option value="gemini">Google Gemini · 2.5 Flash</option>
-                    <option value="ollama">Ollama · Local OpenAI-compatible</option>
-                  </select>
-                </label>
-                <label class="field-label">
-                  Primary Channel
-                  <select class="glass-select" id="cfgChannel">
-                    <option value="cli">Interactive CLI / TUI</option>
-                    <option value="telegram">Telegram Bot (kerykon bot)</option>
-                    <option value="mcp">MCP Server (kerykon mcp)</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="form-row-2">
-                <label class="field-label">
-                  Your Name (USER.md)
-                  <input type="text" class="glass-input" id="cfgName" value="operator" placeholder="Enter your name" />
-                </label>
-                <label class="field-label">
-                  Security Mode
-                  <select class="glass-select" id="cfgSecurity">
-                    <option value="strict">Pairing + Safe Mode (Recommended)</option>
-                    <option value="standard">Standard Local</option>
-                  </select>
-                </label>
-              </div>
-
-              <div class="code-frame">
-                <div class="code-bar">
-                  <span class="code-lang">~/.kerykon/.env</span>
-                  <button type="button" class="code-copy-btn" id="copyEnvBtn">Copy .env</button>
-                </div>
-                <pre class="code-block" id="envPreview"></pre>
-              </div>
-            </div>
+            
           </div>
         </div>
       </section>
@@ -1636,7 +3038,7 @@
       <section class="page-view" id="page-skills" data-page="skills" aria-labelledby="skillsHeading">
         <div class="subpage">
           <div class="subpage-header">
-            <h1 class="subpage-title" id="skillsHeading">Skills &amp; Tools</h1>
+            <h1 class="subpage-title subpage-title-row" id="skillsHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="7" y="1" width="2" height="2" fill="currentColor"/><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="2" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="5" width="2" height="6" fill="currentColor"/><rect x="12" y="6" width="2" height="2" fill="currentColor"/><rect x="5" y="7" width="6" height="2" fill="currentColor"/><rect x="4" y="11" width="2" height="2" fill="currentColor"/><rect x="10" y="11" width="2" height="2" fill="currentColor"/><rect x="7" y="13" width="2" height="2" fill="currentColor"/></svg><span>Skills &amp; Tools</span></h1>
             <p class="subpage-copy">
               103+ modular Markdown skills and 51+ native tools loaded on demand. Search or filter below to inspect skill triggers.
             </p>
@@ -1659,7 +3061,7 @@
             <div class="code-frame" id="skillInspector">
               <div class="code-bar">
                 <span class="code-lang" id="skillInspectTitle">Select a skill above</span>
-                <button type="button" class="code-copy-btn" id="copySkillBtn">Copy snippet</button>
+                <button type="button" class="code-copy-btn" id="downloadSkillBtn">Download</button>
               </div>
               <pre class="code-block" id="skillInspectCode"></pre>
             </div>
@@ -1671,17 +3073,20 @@
       <section class="page-view" id="page-docs" data-page="docs" aria-labelledby="docsHeading">
         <div class="subpage">
           <div class="subpage-header">
-            <h1 class="subpage-title" id="docsHeading">Docs</h1>
+            <h1 class="subpage-title subpage-title-row" id="docsHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="8" height="2" fill="currentColor"/><rect x="3" y="4" width="2" height="10" fill="currentColor"/><rect x="11" y="4" width="2" height="2" fill="currentColor"/><rect x="13" y="6" width="2" height="8" fill="currentColor"/><rect x="5" y="6" width="6" height="2" fill="currentColor"/><rect x="5" y="9" width="6" height="2" fill="currentColor"/><rect x="5" y="12" width="8" height="2" fill="currentColor"/></svg><span>Docs</span></h1>
             <p class="subpage-copy">
-              Install, onboard, and launch Kerykon in Termux or any terminal in under 60 seconds.
+              Complete reference for Kerykon v1.0.0 — installation, onboarding, 5-layer token router, SQLite FTS5 vault, 103+ skills, 51+ tools, Telegram control, and MCP server.
             </p>
           </div>
 
           <div class="glass-sheet">
+            <h2 class="sheet-section-title">Quickstart &amp; CLI Reference</h2>
             <div class="pill-tabs" role="tablist" aria-label="Documentation sections">
               <button type="button" class="pill-tab is-active" data-doc="install" role="tab" aria-selected="true">Install</button>
               <button type="button" class="pill-tab" data-doc="onboard" role="tab" aria-selected="false">Onboard</button>
+              <button type="button" class="pill-tab" data-doc="commands" role="tab" aria-selected="false">Commands</button>
               <button type="button" class="pill-tab" data-doc="bot" role="tab" aria-selected="false">Telegram Bot</button>
+              <button type="button" class="pill-tab" data-doc="daemon" role="tab" aria-selected="false">Termux Daemon</button>
               <button type="button" class="pill-tab" data-doc="mcp" role="tab" aria-selected="false">MCP Server</button>
             </div>
 
@@ -1690,14 +3095,55 @@
             <div class="code-frame">
               <div class="code-bar">
                 <span class="code-lang" id="docLang">shell</span>
-                <button type="button" class="code-copy-btn" id="copyDocBtn">Copy</button>
+                <button type="button" class="code-copy-btn" id="downloadDocBtn">Download</button>
               </div>
               <pre class="code-block" id="docCode"></pre>
             </div>
 
-            <div class="sheet-actions">
-              <button type="button" class="glass-action-ghost" data-route="playground">Test in Playground</button>
-              <button type="button" class="glass-action" data-route="github">View Repository</button>
+            
+          </div>
+
+          <div class="glass-sheet">
+            <h2 class="sheet-section-title">Core Architecture &amp; Vault</h2>
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">Runtime</span>
+                <p class="row-val">Single-dependency Python CLI (<span class="row-mono">httpx</span> only). Built for Termux on Android, Linux, macOS, and Windows with zero heavy frameworks.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">SQLite FTS5 Vault</span>
+                <p class="row-val">WAL-mode database at <span class="row-mono">~/.kerykon/kerykon.db</span> with full-text search, paired with <span class="row-mono">SOUL.md</span>, <span class="row-mono">USER.md</span>, and <span class="row-mono">MEMORY.md</span>.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">5-Layer Router</span>
+                <p class="row-val">Dynamic tool pruning (-68% schema tokens), top-8 lazy skill matching, <span class="row-mono">gpt-oss-20b</span> auto-compaction, smart <span class="row-mono">20b</span>/<span class="row-mono">120b</span> routing with <span class="row-mono">429</span> fallback, and 0-token <span class="row-mono">reply_cache</span>.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Closed Learning</span>
+                <p class="row-val"><span class="row-mono">auto_learn_skill</span> captures reusable patterns from multi-tool tasks and writes <span class="row-mono">auto_*.md</span> skills automatically.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-sheet">
+            <h2 class="sheet-section-title">Skills, Tools &amp; Security</h2>
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">103+ Skills</span>
+                <p class="row-val">Lazy-loaded Markdown instructions (<span class="row-mono">SKILLS.md</span>) covering Termux/Android automation, Git, coding, research, scheduling, and media.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">51+ Native Tools</span>
+                <p class="row-val">Shell execution, file read/write/patch, web search &amp; fetch, vault memory queries, Android/Termux intents, and HTTPS share.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Control Loops</span>
+                <p class="row-val">Background <span class="row-mono">/routines</span> for scheduled jobs, plus human-in-the-loop <span class="row-mono">/drafts</span> and <span class="row-mono">/approve &lt;id&gt;</span> before external actions.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Providers &amp; Safety</span>
+                <p class="row-val">Supports Groq, OpenAI, Anthropic, Google Gemini, OpenRouter, and custom endpoints with live onboarding pings, Pairing mode, Safe Mode, and local <span class="row-mono">~/.kerykon/.env</span> isolation.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -1707,7 +3153,7 @@
       <section class="page-view" id="page-opensource" data-page="opensource" aria-labelledby="ossHeading">
         <div class="subpage">
           <div class="subpage-header">
-            <h1 class="subpage-title" id="ossHeading">Open source</h1>
+            <h1 class="subpage-title subpage-title-row" id="ossHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="2" y="5" width="2" height="6" fill="currentColor"/><rect x="4" y="11" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="12" y="5" width="2" height="6" fill="currentColor"/><rect x="10" y="11" width="2" height="2" fill="currentColor"/><rect x="7" y="5" width="2" height="6" fill="currentColor"/></svg><span>Open source</span></h1>
             <p class="subpage-copy">
               Built in the open by rezuca with zero telemetry, zero seat fees, and full local ownership of your vault and skills.
             </p>
@@ -1742,9 +3188,81 @@
               </div>
             </div>
 
-            <div class="sheet-actions">
-              <button type="button" class="glass-action" data-route="github">View Repository</button>
-              <button type="button" class="glass-action-ghost" data-route="docs">Read Docs</button>
+            
+          </div>
+        </div>
+      </section>
+
+      <!-- 6B. SECURITY -->
+      <section class="page-view" id="page-security" data-page="security" aria-labelledby="securityHeading">
+        <div class="subpage">
+          <div class="subpage-header">
+            <h1 class="subpage-title subpage-title-row" id="securityHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="2" fill="currentColor"/><rect x="3" y="4" width="2" height="5" fill="currentColor"/><rect x="11" y="4" width="2" height="5" fill="currentColor"/><rect x="6" y="6" width="4" height="2" fill="currentColor"/><rect x="7" y="8" width="2" height="2" fill="currentColor"/><rect x="4" y="9" width="2" height="3" fill="currentColor"/><rect x="10" y="9" width="2" height="3" fill="currentColor"/><rect x="6" y="12" width="4" height="2" fill="currentColor"/></svg><span>Security</span></h1>
+            <p class="subpage-copy">
+              Human-in-the-loop execution, local secret isolation, and Termux-safe permission boundaries.
+            </p>
+          </div>
+
+          <div class="glass-sheet">
+            <h2 class="sheet-section-title">Defense Layers</h2>
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">Safe Mode</span>
+                <p class="row-val">Queues shell writes, file deletes, and external messages into <span class="row-mono">/drafts</span> until you explicitly run <span class="row-mono">/approve &lt;id&gt;</span>.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Pairing Mode</span>
+                <p class="row-val">Locks Telegram bot access to your verified admin chat ID so untrusted messages cannot trigger tools or read your vault.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Key Isolation</span>
+                <p class="row-val">API keys and bot tokens stay locally inside <span class="row-mono">~/.kerykon/.env</span> with zero cloud sync or third-party telemetry.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Security Audit</span>
+                <p class="row-val">Run <span class="row-mono">python3 -m kerykon audit --security</span> to verify file permissions, exposed tokens, and active hooks.</p>
+              </div>
+            </div>
+
+            
+          </div>
+        </div>
+      </section>
+
+      <!-- 6C. ABOUT ME -->
+      <section class="page-view" id="page-about" data-page="about" aria-labelledby="aboutHeading">
+        <div class="subpage">
+          <div class="subpage-header">
+            <h1 class="subpage-title subpage-title-row" id="aboutHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="6" y="2" width="4" height="4" fill="currentColor"/><rect x="4" y="7" width="8" height="2" fill="currentColor"/><rect x="3" y="9" width="10" height="5" fill="currentColor"/></svg><span>About Me</span></h1>
+            <p class="subpage-copy">
+              I'm Rishad Alam (<span class="row-mono">rezuca</span>) — a 15-year-old high schooler and independent builder crafting fast, local-first AI tools directly from a phone.
+            </p>
+          </div>
+
+          <div class="glass-sheet">
+            <h2 class="sheet-section-title">The Story Behind Kerykon</h2>
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">Who I Am</span>
+                <p class="row-val">A 15-year-old high schooler obsessed with lightweight AI agents and mobile-first workflows—building open-source software without waiting for big hardware or heavy cloud stacks.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Why Mobile-First</span>
+                <p class="row-val">Most AI agent frameworks assume a desktop workstation and bloated dependency trees. I built Kerykon to run cleanly inside Termux on Android with a single Python dependency (<span class="row-mono">httpx</span>) and a local SQLite FTS5 vault.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">What I Focus On</span>
+                <p class="row-val">Lean token routing, practical automation (<span class="row-mono">/routines</span>, <span class="row-mono">/drafts</span>, Telegram control, MCP), and shipping open-source tools anyone can inspect, fork, and run privately.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Connect</span>
+                <p class="row-val">
+                  <a class="ed-footer-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=team.rezuca@gmail.com&amp;su=Hello%20Rishad" target="_blank" rel="noopener noreferrer">
+                    <svg class="dot-sym" width="15" height="13" viewBox="0 0 19 19" aria-hidden="true"><rect x="1" y="3" width="2" height="2" fill="currentColor"/><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="7" y="3" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="13" y="3" width="2" height="2" fill="currentColor"/><rect x="16" y="3" width="2" height="2" fill="currentColor"/><rect x="1" y="6" width="2" height="2" fill="currentColor"/><rect x="1" y="9" width="2" height="2" fill="currentColor"/><rect x="1" y="12" width="2" height="2" fill="currentColor"/><rect x="16" y="6" width="2" height="2" fill="currentColor"/><rect x="16" y="9" width="2" height="2" fill="currentColor"/><rect x="16" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="12" width="2" height="2" fill="currentColor"/><rect x="7" y="12" width="2" height="2" fill="currentColor"/><rect x="10" y="12" width="2" height="2" fill="currentColor"/><rect x="13" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="9" width="2" height="2" fill="currentColor"/><rect x="10" y="9" width="2" height="2" fill="currentColor"/><rect x="13" y="6" width="2" height="2" fill="currentColor"/></svg>
+                    Gmail Me
+                  </a>
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -1754,9 +3272,9 @@
       <section class="page-view" id="page-github" data-page="github" aria-labelledby="ghHeading">
         <div class="subpage">
           <div class="subpage-header">
-            <h1 class="subpage-title" id="ghHeading">rezuca / kerykon</h1>
+            <h1 class="subpage-title subpage-title-row" id="ghHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="2" height="2" fill="currentColor"/><rect x="10" y="2" width="2" height="2" fill="currentColor"/><rect x="3" y="4" width="10" height="6" fill="currentColor"/><rect x="5" y="10" width="2" height="2" fill="currentColor"/><rect x="9" y="10" width="2" height="2" fill="currentColor"/><rect x="4" y="12" width="8" height="2" fill="currentColor"/></svg><span>rezuca / kerykon</span></h1>
             <p class="subpage-copy">
-              Clone the repository, run unit tests in Termux, or submit a local feature note below.
+              Clone the repository, run unit tests in Termux, or open issues directly on GitHub.
             </p>
           </div>
 
@@ -1764,7 +3282,7 @@
             <div class="code-frame">
               <div class="code-bar">
                 <span class="code-lang">git</span>
-                <button type="button" class="code-copy-btn" id="copyCloneBtn">Copy</button>
+                <button type="button" class="code-copy-btn" id="downloadCloneBtn">Download</button>
               </div>
               <pre class="code-block" id="cloneCode">git clone https://github.com/rezuca/kerykon.git
 cd kerykon
@@ -1786,31 +3304,58 @@ python3 -m kerykon onboard</pre>
               </div>
             </div>
 
-            <form class="form-grid" id="feedbackForm">
-              <p class="row-key" style="margin: 0;">Send a Feature Request or Feedback Note</p>
-              <div class="form-row-2">
-                <label class="field-label">
-                  Handle / Name
-                  <input type="text" class="glass-input" id="fbName" placeholder="@yourhandle" required />
-                </label>
-                <label class="field-label">
-                  Category
-                  <select class="glass-select" id="fbType">
-                    <option value="skill">New Skill Request</option>
-                    <option value="provider">Model Provider</option>
-                    <option value="bug">Bug Report</option>
-                  </select>
-                </label>
+            
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. TERMS & CONDITIONS -->
+      <section class="page-view" id="page-terms" data-page="terms" aria-labelledby="termsHeading">
+        <div class="subpage">
+          <div class="subpage-head">
+            <span class="eyebrow-pill">Legal &amp; License</span>
+            <h1 class="subpage-title subpage-title-row" id="termsHeading"><svg class="matrix-glyph matrix-glyph-lg" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="2" fill="currentColor"/><rect x="3" y="4" width="2" height="10" fill="currentColor"/><rect x="11" y="4" width="2" height="10" fill="currentColor"/><rect x="5" y="6" width="6" height="2" fill="currentColor"/><rect x="5" y="9" width="4" height="2" fill="currentColor"/><rect x="5" y="12" width="6" height="2" fill="currentColor"/></svg><span>Terms &amp; Conditions</span></h1>
+            <p class="subpage-lead">Plain-language terms for using the Kerykon CLI agent, documentation, and local web interface.</p>
+          </div>
+
+          <div class="glass-sheet">
+            <h3 class="sheet-heading">Software &amp; Usage Terms</h3>
+
+            <div class="editorial-rows">
+              <div class="editorial-row">
+                <span class="row-key">MIT License</span>
+                <p class="row-val">Kerykon is free, open-source software released under the MIT License. You may use, copy, modify, merge, publish, and distribute it for personal or commercial work.</p>
               </div>
-              <label class="field-label">
-                Details
-                <textarea class="glass-textarea" id="fbMsg" rows="3" placeholder="Describe the tool, skill, or improvement..." required></textarea>
-              </label>
-              <div class="sheet-actions">
-                <button type="submit" class="glass-action">Save Note Locally</button>
-                <span class="row-mono" id="fbCount">0 saved notes</span>
+              <div class="editorial-row">
+                <span class="row-key">Local Execution</span>
+                <p class="row-val">Kerykon runs locally on your own device (Termux, Linux, macOS, or Windows). Shell commands, file edits, and tool actions execute under your local user permissions.</p>
               </div>
-            </form>
+              <div class="editorial-row">
+                <span class="row-key">API Keys &amp; Billing</span>
+                <p class="row-val">You supply and manage your own API keys in <span class="row-mono">~/.kerykon/.env</span>. Any token usage, rate limits, or charges from Groq, OpenAI, Anthropic, Google Gemini, OpenRouter, or local Ollama remain solely your responsibility.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Third-Party Models</span>
+                <p class="row-val">Prompts and tool outputs sent to external model providers are governed by the terms and privacy policies of the provider you choose.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">No Warranty</span>
+                <p class="row-val">The software is provided &ldquo;as is&rdquo;, without warranty of any kind. Always review <span class="row-mono">/drafts</span> and destructive shell actions before approving them.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Cookies &amp; Storage</span>
+                <p class="row-val">This site uses only essential local storage and a single consent cookie to remember your preference—zero analytics, trackers, or third-party telemetry.</p>
+              </div>
+              <div class="editorial-row">
+                <span class="row-key">Contact</span>
+                <p class="row-val">
+                  <a class="ghost-btn" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=team.rezuca@gmail.com&amp;su=Kerykon%20Terms" target="_blank" rel="noopener noreferrer" style="height: 36px; padding: 0 16px; font-size: 0.84rem;">
+                    <svg class="dot-sym" width="15" height="13" viewBox="0 0 19 19" aria-hidden="true"><rect x="1" y="3" width="2" height="2" fill="currentColor"/><rect x="4" y="3" width="2" height="2" fill="currentColor"/><rect x="7" y="3" width="2" height="2" fill="currentColor"/><rect x="10" y="3" width="2" height="2" fill="currentColor"/><rect x="13" y="3" width="2" height="2" fill="currentColor"/><rect x="16" y="3" width="2" height="2" fill="currentColor"/><rect x="1" y="6" width="2" height="2" fill="currentColor"/><rect x="1" y="9" width="2" height="2" fill="currentColor"/><rect x="1" y="12" width="2" height="2" fill="currentColor"/><rect x="16" y="6" width="2" height="2" fill="currentColor"/><rect x="16" y="9" width="2" height="2" fill="currentColor"/><rect x="16" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="12" width="2" height="2" fill="currentColor"/><rect x="7" y="12" width="2" height="2" fill="currentColor"/><rect x="10" y="12" width="2" height="2" fill="currentColor"/><rect x="13" y="12" width="2" height="2" fill="currentColor"/><rect x="4" y="6" width="2" height="2" fill="currentColor"/><rect x="7" y="9" width="2" height="2" fill="currentColor"/><rect x="10" y="9" width="2" height="2" fill="currentColor"/><rect x="13" y="6" width="2" height="2" fill="currentColor"/></svg>
+                    Gmail Me
+                  </a>
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -1822,7 +3367,7 @@ python3 -m kerykon onboard</pre>
     <div class="modal-card">
       <div class="modal-head">
         <h2 class="modal-title" id="deployModalTitle">Deploy kerykon</h2>
-        <button type="button" class="modal-close" id="closeDeployModal" aria-label="Close deploy modal">&times;</button>
+        <button type="button" class="modal-close" id="closeDeployModal" aria-label="Close deploy modal"><svg class="dot-sym" width="15" height="15" viewBox="0 0 17 17" aria-hidden="true"><rect x="3" y="3" width="2" height="2" fill="currentColor"/><rect x="6" y="6" width="2" height="2" fill="currentColor"/><rect x="9" y="9" width="2" height="2" fill="currentColor"/><rect x="12" y="12" width="2" height="2" fill="currentColor"/><rect x="12" y="3" width="2" height="2" fill="currentColor"/><rect x="9" y="6" width="2" height="2" fill="currentColor"/><rect x="6" y="9" width="2" height="2" fill="currentColor"/><rect x="3" y="12" width="2" height="2" fill="currentColor"/></svg></button>
       </div>
 
       <p class="row-val">Choose your target environment to generate a ready-to-run installation and onboarding command.</p>
@@ -1836,21 +3381,29 @@ python3 -m kerykon onboard</pre>
       <div class="code-frame">
         <div class="code-bar">
           <span class="code-lang" id="deployLang">termux bash</span>
-          <button type="button" class="code-copy-btn" id="copyDeployBtn">Copy command</button>
+          <button type="button" class="code-copy-btn" id="downloadDeployBtn">Download</button>
         </div>
         <pre class="code-block" id="deployCode"></pre>
       </div>
 
-      <div class="sheet-actions">
-        <button type="button" class="glass-action-ghost" id="deployToPlayBtn">Open Live CLI Simulator</button>
-        <button type="button" class="glass-action" id="verifyDeployBtn">Simulate Health Check</button>
-      </div>
+      
+    </div>
+  </div>
+
+  <!-- Cookie Consent Banner -->
+  <div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Cookie preferences">
+    <p class="cookie-text">Kerykon uses essential cookies and local storage to remember your preferences.</p>
+    <div class="cookie-actions">
+      <button type="button" class="cookie-btn cookie-btn-ghost" id="cookieEssentialBtn">Essential Only</button>
+      <button type="button" class="cookie-btn cookie-btn-primary" id="cookieAcceptBtn">Accept</button>
     </div>
   </div>
 
   <!-- Toast Notification -->
   <div class="toast-pill" id="toastPill" role="status" aria-live="polite"></div>
+  <button type="button" class="selection-download-pill" id="downloadSelectionBtn">Download selected text</button>
 
+  <div class="scroll-blur-veil" id="scrollBlurVeil" aria-hidden="true"></div>
   <div class="crt-vignette" aria-hidden="true"></div>
 
   <script defer src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
@@ -1873,33 +3426,31 @@ python3 -m kerykon onboard</pre>
       const toastPill = document.getElementById("toastPill");
 
       const canvas = document.getElementById("numericCanvas");
-      const ctx = canvas.getContext("2d", { alpha: false });
+      const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true }) || canvas.getContext("2d", { alpha: false });
       const sourceImg = document.getElementById("sourceAiImg");
 
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const hasGsap = typeof window.gsap !== "undefined";
 
-      /* Smooth Scroll */
+      /* Smooth Scroll (CDN-resilient) */
       let lenis = null;
-      if (!reducedMotion && typeof window.Lenis !== "undefined") {
-        lenis = new window.Lenis({
-          duration: 1.05,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-          smoothWheel: true,
-          touchMultiplier: 1.4
-        });
-        if (hasGsap && typeof window.ScrollTrigger !== "undefined") {
-          window.gsap.registerPlugin(window.ScrollTrigger);
-          lenis.on("scroll", window.ScrollTrigger.update);
-          window.gsap.ticker.add((time) => lenis.raf(time * 1000));
-          window.gsap.ticker.lagSmoothing(0);
-        } else {
-          const rafLenis = (time) => {
-            lenis.raf(time);
-            window.requestAnimationFrame(rafLenis);
-          };
-          window.requestAnimationFrame(rafLenis);
+      try {
+        if (!reducedMotion && typeof window.Lenis !== "undefined" && window.matchMedia("(pointer: fine)").matches) {
+          lenis = new window.Lenis({
+            duration: 1.0,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            smoothWheel: true,
+            touchMultiplier: 1.35
+          });
+          if (hasGsap && typeof window.ScrollTrigger !== "undefined") {
+            window.gsap.registerPlugin(window.ScrollTrigger);
+            lenis.on("scroll", window.ScrollTrigger.update);
+            window.gsap.ticker.add((time) => lenis.raf(time * 1000));
+            window.gsap.ticker.lagSmoothing(0);
+          }
         }
+      } catch (_e) {
+        lenis = null;
       }
 
       /* Toast Helper */
@@ -1913,45 +3464,176 @@ python3 -m kerykon onboard</pre>
         }, 2200);
       }
 
-      function fallbackCopy(text) {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); } catch (_e) {}
-        document.body.removeChild(ta);
+      function downloadText(text, filename, btn, defaultLabel) {
+        if (!text) return;
+        let triggered = false;
+        try {
+          const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = filename;
+          link.rel = "noopener noreferrer";
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+          triggered = true;
+        } catch (_e) {}
+        if (!triggered) {
+          try {
+            const link = document.createElement("a");
+            link.href = "data:text/plain;charset=utf-8," + encodeURIComponent(text);
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          } catch (_e) {}
+        }
+        if (btn) {
+          btn.blur();
+          btn.textContent = "Saved";
+          window.setTimeout(() => { btn.textContent = defaultLabel; }, 1400);
+        }
+        showToast("Saved " + filename);
       }
 
-      function copyText(text, btn, defaultLabel) {
-        function done() {
-          if (btn) {
-            btn.textContent = "Copied";
-            window.setTimeout(() => { btn.textContent = defaultLabel; }, 1400);
+      const downloadSelectionBtn = document.getElementById("downloadSelectionBtn");
+      function updateSelectionDownloadPill() {
+        if (!downloadSelectionBtn) return;
+        const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+        downloadSelectionBtn.classList.toggle("is-visible", sel.length > 0);
+      }
+      document.addEventListener("selectionchange", updateSelectionDownloadPill);
+      if (downloadSelectionBtn) {
+        downloadSelectionBtn.addEventListener("click", () => {
+          const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+          if (sel) {
+            downloadText(sel, "kerykon-selected.txt");
+            if (window.getSelection) window.getSelection().removeAllRanges();
+            updateSelectionDownloadPill();
           }
-          showToast("Copied to clipboard");
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(done).catch(() => {
-            fallbackCopy(text);
-            done();
-          });
-        } else {
-          fallbackCopy(text);
-          done();
+        });
+      }
+
+      /* Functional Cookie Consent */
+      const cookieBanner = document.getElementById("cookieBanner");
+      const cookieAcceptBtn = document.getElementById("cookieAcceptBtn");
+      const cookieEssentialBtn = document.getElementById("cookieEssentialBtn");
+
+      function getCookieConsent() {
+        const match = document.cookie.match(/(?:^|; )kerykon_consent=([^;]+)/);
+        if (match) return decodeURIComponent(match[1]);
+        try {
+          return window.localStorage.getItem("kerykon_consent");
+        } catch (_e) {
+          return null;
         }
       }
+
+      function setCookieConsent(value) {
+        if (value !== "accepted" && value !== "essential") return;
+        const secureFlag = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie = "kerykon_consent=" + value + "; max-age=31536000; path=/; SameSite=Lax" + secureFlag;
+        try {
+          window.localStorage.setItem("kerykon_consent", value);
+        } catch (_e) {}
+        if (cookieBanner) cookieBanner.classList.remove("is-visible");
+      }
+
+      if (cookieBanner && !getCookieConsent()) {
+        window.setTimeout(() => cookieBanner.classList.add("is-visible"), 450);
+      }
+      if (cookieAcceptBtn) cookieAcceptBtn.addEventListener("click", () => setCookieConsent("accepted"));
+      if (cookieEssentialBtn) cookieEssentialBtn.addEventListener("click", () => setCookieConsent("essential"));
+
+
+
+      /* Silky 60fps Scroll Parallax for the Digit-Matrix Face + Reveal Choreography */
+      const numericCanvasEl = document.getElementById("numericCanvas");
+      const scrollBlurVeil = document.getElementById("scrollBlurVeil");
+      let parallaxTicking = false;
+      let scrollBusyUntil = 0;
+      function updateParallax() {
+        parallaxTicking = false;
+        if (!numericCanvasEl) return;
+        const sy = window.scrollY || window.pageYOffset || 0;
+        const isHome = (typeof state === "undefined") ? true : state.route === "home";
+        const blurFactor = isHome ? Math.min(1, Math.max(0, (sy - 40) / 300)) : 0;
+        if (scrollBlurVeil) {
+          scrollBlurVeil.style.opacity = blurFactor.toFixed(3);
+        }
+        if (reducedMotion) return;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const progress = Math.min(1, Math.max(0, sy / maxScroll));
+        const clampedY = Math.max(-160, -(sy * 0.12));
+        const scale = 1.0 + progress * 0.06;
+        numericCanvasEl.style.transform = `translate3d(0, ${clampedY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+      }
+      function requestParallax() {
+        scrollBusyUntil = performance.now() + 90;
+        if (!parallaxTicking) {
+          parallaxTicking = true;
+          window.requestAnimationFrame(updateParallax);
+        }
+      }
+      window.addEventListener("scroll", requestParallax, { passive: true });
+      window.addEventListener("resize", requestParallax, { passive: true });
+      window.requestAnimationFrame(updateParallax);
+
+      if ("IntersectionObserver" in window && !reducedMotion) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-inview");
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.1, rootMargin: "0px 0px -24px 0px" });
+        document.querySelectorAll(".reveal-block").forEach((el) => io.observe(el));
+      } else {
+        document.querySelectorAll(".reveal-block").forEach((el) => el.classList.add("is-inview"));
+      }
+
+      /* FAQ Accordion */
+      document.querySelectorAll("#faqList .faq-trigger").forEach((trigger) => {
+        trigger.addEventListener("click", () => {
+          const item = trigger.closest(".faq-item");
+          if (!item) return;
+          const willOpen = !item.classList.contains("is-open");
+          document.querySelectorAll("#faqList .faq-item").forEach((other) => {
+            other.classList.remove("is-open");
+            const b = other.querySelector(".faq-trigger");
+            if (b) b.setAttribute("aria-expanded", "false");
+          });
+          if (willOpen) {
+            item.classList.add("is-open");
+            trigger.setAttribute("aria-expanded", "true");
+          }
+        });
+      });
+
+      /* Surface Command Download Buttons */
+      document.querySelectorAll(".surface-dl-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const text = btn.getAttribute("data-dl") || "";
+          const fn = btn.getAttribute("data-fn") || "kerykon-command.sh";
+          downloadText(text, fn, btn, "Download");
+        });
+      });
 
       /* Router */
       const ROUTE_LABELS = {
         home: "Home",
         agent: "Agent",
-        playground: "Playground",
+        info: "Info",
         skills: "Skills",
         docs: "Docs",
+        security: "Security",
+        about: "About Me",
         opensource: "Open source",
-        github: "GitHub"
+        github: "GitHub",
+        terms: "Terms"
       };
       const VALID_ROUTES = Object.keys(ROUTE_LABELS);
 
@@ -1978,13 +3660,11 @@ python3 -m kerykon onboard</pre>
       }
 
       function animateRouteEnter(view) {
-        if (!hasGsap || reducedMotion || !view) return;
-        const targets = view.querySelectorAll(".hero-eyebrow, .hero-title, .hero-lead, .hero-actions, .subpage-header > *, .glass-sheet");
-        window.gsap.fromTo(
-          targets,
-          { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.44, stagger: 0.05, ease: "power3.out", overwrite: "auto", clearProps: "transform" }
-        );
+        if (reducedMotion || !view) return;
+        view.classList.remove("is-entering");
+        window.requestAnimationFrame(() => {
+          view.classList.add("is-entering");
+        });
       }
 
       function navigate(routeName, updateHash) {
@@ -2011,30 +3691,44 @@ python3 -m kerykon onboard</pre>
         });
 
         if (updateHash !== false) {
-          try { window.history.replaceState(null, "", "#" + target); } catch (_e) {}
+          try {
+            if (window.location.hash !== "#" + target) {
+              window.history.pushState({ route: target }, "", "#" + target);
+            }
+          } catch (_e) {}
+        } else {
+          try {
+            if (!window.history.state || window.history.state.route !== target) {
+              window.history.replaceState({ route: target }, "", "#" + target);
+            }
+          } catch (_e) {}
         }
 
         if (lenis) {
           lenis.scrollTo(0, { immediate: true });
-        } else {
-          window.scrollTo({ top: 0, behavior: "instant" });
         }
+        window.scrollTo(0, 0);
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0;
+        updateParallax();
+        if (target === "home") { renderNumericFrame(performance.now()); }
         animateRouteEnter(activeView);
       }
 
       morphToggleBtn.addEventListener("click", () => setMenuOpen(!state.menuOpen));
       navScrim.addEventListener("click", () => setMenuOpen(false));
 
-      routeTriggers.forEach((el) => {
-        el.addEventListener("click", (e) => {
-          if (el.tagName === "A") e.preventDefault();
-          const r = el.dataset.route;
-          if (el === navActiveBtn && state.route !== "home" && state.route !== "github") {
-            setMenuOpen(!state.menuOpen);
-            return;
-          }
-          navigate(r);
-        });
+      document.addEventListener("click", (e) => {
+        const el = e.target && e.target.closest ? e.target.closest("[data-route]") : null;
+        if (!el) return;
+        if (el.tagName === "A") e.preventDefault();
+        const r = el.getAttribute("data-route");
+        if (!r) return;
+        if (el === navActiveBtn && state.route !== "home" && state.route !== "github") {
+          setMenuOpen(!state.menuOpen);
+          return;
+        }
+        navigate(r);
       });
 
       /* Deploy Modal */
@@ -2044,9 +3738,8 @@ python3 -m kerykon onboard</pre>
       const deployPlatformTabs = Array.from(document.querySelectorAll("[data-plat]"));
       const deployLang = document.getElementById("deployLang");
       const deployCode = document.getElementById("deployCode");
-      const copyDeployBtn = document.getElementById("copyDeployBtn");
-      const deployToPlayBtn = document.getElementById("deployToPlayBtn");
-      const verifyDeployBtn = document.getElementById("verifyDeployBtn");
+      const downloadDeployBtn = document.getElementById("downloadDeployBtn");
+
 
       const DEPLOY_SNIPPETS = {
         termux: {
@@ -2081,6 +3774,15 @@ python -m kerykon onboard`
         deployModal.classList.add("is-open");
       }
 
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (deployModal && deployModal.classList.contains("is-open")) {
+            deployModal.classList.remove("is-open");
+          } else if (state.menuOpen) {
+            setMenuOpen(false);
+          }
+        }
+      });
       deployBtn.addEventListener("click", openDeployModal);
       closeDeployModal.addEventListener("click", () => deployModal.classList.remove("is-open"));
       deployModal.addEventListener("click", (e) => {
@@ -2099,18 +3801,11 @@ python -m kerykon onboard`
         });
       });
 
-      copyDeployBtn.addEventListener("click", () => {
-        copyText(DEPLOY_SNIPPETS[state.deployPlat].code, copyDeployBtn, "Copy command");
+      downloadDeployBtn.addEventListener("click", () => {
+        downloadText(DEPLOY_SNIPPETS[state.deployPlat].code, `kerykon-${state.deployPlat}.sh`, downloadDeployBtn, "Download");
       });
 
-      deployToPlayBtn.addEventListener("click", () => {
-        deployModal.classList.remove("is-open");
-        navigate("playground");
-      });
 
-      verifyDeployBtn.addEventListener("click", () => {
-        showToast("Health check OK · 103 skills · 51 tools ready");
-      });
 
       /* 5-Layer Pipeline Inspector (Agent Page) */
       const PIPELINE_LAYERS = [
@@ -2158,133 +3853,7 @@ python -m kerykon onboard`
         });
       });
 
-      /* Playground: CLI Simulator + Onboard Configurator */
-      const playModeTabs = Array.from(document.querySelectorAll("[data-playmode]"));
-      const playCliPanel = document.getElementById("playCliPanel");
-      const playOnboardPanel = document.getElementById("playOnboardPanel");
-      const terminalLog = document.getElementById("terminalLog");
-      const terminalForm = document.getElementById("terminalForm");
-      const terminalInput = document.getElementById("terminalInput");
-      const termStats = document.getElementById("termStats");
-      const clearTermBtn = document.getElementById("clearTermBtn");
 
-      playModeTabs.forEach((tab) => {
-        tab.addEventListener("click", () => {
-          const mode = tab.dataset.playmode;
-          playModeTabs.forEach((t) => {
-            const active = t === tab;
-            t.classList.toggle("is-active", active);
-            t.setAttribute("aria-selected", String(active));
-          });
-          playCliPanel.style.display = mode === "cli" ? "grid" : "none";
-          playOnboardPanel.style.display = mode === "onboard" ? "grid" : "none";
-        });
-      });
-
-      function appendTerm(cmd, out) {
-        const c = document.createElement("div");
-        c.className = "term-entry-cmd";
-        c.textContent = "kerykon > " + cmd;
-        const o = document.createElement("div");
-        o.className = "term-entry-out";
-        o.textContent = out;
-        terminalLog.appendChild(c);
-        terminalLog.appendChild(o);
-        terminalLog.scrollTop = terminalLog.scrollHeight;
-      }
-
-      function runCliCommand(raw) {
-        const cmd = raw.trim();
-        if (!cmd) return;
-        const low = cmd.toLowerCase();
-        let out = "";
-        let saved = 0;
-
-        if (low === "/help") {
-          out = "Commands: /status, /skills, /vault <query>, /routines, /drafts, /approve <id>\nOr enter any natural-language task to simulate 5-layer routing.";
-        } else if (low === "/status") {
-          state.cacheHits += 1;
-          saved = 420;
-          out = "Kerykon v1.0.0 · Platform: android (Termux)\nVault: ~/.kerykon/kerykon.db (WAL + FTS5 OK)\nLoaded: 103 skills · 51 tools · Safe Mode: ON";
-        } else if (low === "/skills") {
-          saved = 310;
-          out = "Top active skills: termux_daemon, sqlite_vault, telegram_bot, mcp_stdio, auto_learn_skill, android_tools (103 total)";
-        } else if (low.startsWith("/vault")) {
-          saved = 580;
-          out = "FTS5 Vault Match [MEMORY.md]:\n- Kerykon CLI shipped v1.0.0 with 1 dependency (httpx)\n- Smart 20B/120B routing active with 429 fallback";
-        } else if (low === "/routines") {
-          saved = 240;
-          out = "Active background routines:\n[01] morning_digest (08:00 IST) -> telegram\n[02] vault_compact (02:00 IST) -> local";
-        } else if (low === "/drafts") {
-          out = "Pending human-in-the-loop drafts:\n#104 [telegram] Reply to @rishad -> run '/approve 104' to send.";
-        } else {
-          saved = 1140;
-          out = `[router] Pruned 44/51 unused tools · Matched top-4 skills\n[model]  Routed to fast 20B tier (saved ~${saved} tokens)\n[draft]  Created action draft #105 (awaiting /approve 105 in Safe Mode).`;
-        }
-
-        state.tokensSaved += saved;
-        termStats.textContent = `cache: ${state.cacheHits} hits · ${state.tokensSaved} tok saved`;
-        appendTerm(cmd, out);
-      }
-
-      terminalForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        runCliCommand(terminalInput.value);
-        terminalInput.value = "";
-      });
-
-      document.querySelectorAll("[data-cmd]").forEach((btn) => {
-        btn.addEventListener("click", () => runCliCommand(btn.dataset.cmd));
-      });
-
-      clearTermBtn.addEventListener("click", () => {
-        terminalLog.innerHTML = "";
-        appendTerm("/status", "Terminal cleared. Type /help or click a preset chip above.");
-      });
-
-      /* Onboard Configurator */
-      const cfgProvider = document.getElementById("cfgProvider");
-      const cfgChannel = document.getElementById("cfgChannel");
-      const cfgName = document.getElementById("cfgName");
-      const cfgSecurity = document.getElementById("cfgSecurity");
-      const envPreview = document.getElementById("envPreview");
-      const copyEnvBtn = document.getElementById("copyEnvBtn");
-
-      function renderEnvPreview() {
-        const p = cfgProvider.value;
-        const ch = cfgChannel.value;
-        const name = (cfgName.value || "operator").trim();
-        const sec = cfgSecurity.value === "strict" ? "true" : "false";
-        const keyMap = {
-          groq: "GROQ_API_KEY=gsk_your_key_here",
-          openai: "OPENAI_API_KEY=sk-your_key_here",
-          openrouter: "OPENROUTER_API_KEY=sk-or-your_key_here",
-          gemini: "GEMINI_API_KEY=AIza_your_key_here",
-          ollama: "OLLAMA_BASE_URL=http://127.0.0.1:11434/v1"
-        };
-        const chLine = ch === "telegram"
-          ? "TELEGRAM_BOT_TOKEN=123456:your_bot_token\nTELEGRAM_ADMIN_ID=your_chat_id"
-          : ch === "mcp"
-            ? "MCP_TRANSPORT=stdio"
-            : "CLI_THEME=monochrome";
-
-        envPreview.textContent = `# Kerykon v1.0.0 Configuration
-KERYKON_USER=${name}
-KERYKON_PROVIDER=${p}
-${keyMap[p]}
-KERYKON_SAFE_MODE=${sec}
-KERYKON_PAIRING=${sec}
-${chLine}`;
-      }
-
-      [cfgProvider, cfgChannel, cfgName, cfgSecurity].forEach((el) => {
-        el.addEventListener("input", renderEnvPreview);
-        el.addEventListener("change", renderEnvPreview);
-      });
-
-      copyEnvBtn.addEventListener("click", () => {
-        copyText(envPreview.textContent, copyEnvBtn, "Copy .env");
-      });
 
       /* Skills Directory */
       const SKILLS_DATA = [
@@ -2351,7 +3920,7 @@ ${chLine}`;
       const skillCatTabs = Array.from(document.querySelectorAll("[data-cat]"));
       const skillInspectTitle = document.getElementById("skillInspectTitle");
       const skillInspectCode = document.getElementById("skillInspectCode");
-      const copySkillBtn = document.getElementById("copySkillBtn");
+      const downloadSkillBtn = document.getElementById("downloadSkillBtn");
       let selectedSkillId = SKILLS_DATA[0].id;
 
       function renderSkills() {
@@ -2362,7 +3931,7 @@ ${chLine}`;
           return catOk && qOk;
         });
 
-        skillsGrid.innerHTML = "";
+        skillsGrid.replaceChildren();
         if (filtered.length === 0) {
           const empty = document.createElement("p");
           empty.className = "row-val";
@@ -2375,10 +3944,21 @@ ${chLine}`;
           const card = document.createElement("button");
           card.type = "button";
           card.className = "skill-card" + (s.id === selectedSkillId ? " is-selected" : "");
-          card.innerHTML = `<div class="skill-card-head"><span class="skill-name"></span><span class="skill-tag"></span></div><p class="skill-desc"></p>`;
-          card.querySelector(".skill-name").textContent = s.name;
-          card.querySelector(".skill-tag").textContent = s.cat;
-          card.querySelector(".skill-desc").textContent = s.desc;
+          const head = document.createElement("div");
+          head.className = "skill-card-head";
+          const nameEl = document.createElement("span");
+          nameEl.className = "skill-name";
+          nameEl.textContent = s.name;
+          const tagEl = document.createElement("span");
+          tagEl.className = "skill-tag";
+          tagEl.textContent = s.cat;
+          head.appendChild(nameEl);
+          head.appendChild(tagEl);
+          const descEl = document.createElement("p");
+          descEl.className = "skill-desc";
+          descEl.textContent = s.desc;
+          card.appendChild(head);
+          card.appendChild(descEl);
           card.addEventListener("click", () => {
             selectedSkillId = s.id;
             renderSkills();
@@ -2411,8 +3991,8 @@ ${chLine}`;
         });
       });
 
-      copySkillBtn.addEventListener("click", () => {
-        copyText(skillInspectCode.textContent, copySkillBtn, "Copy snippet");
+      downloadSkillBtn.addEventListener("click", () => {
+        downloadText(skillInspectCode.textContent, "kerykon-skill.md", downloadSkillBtn, "Download");
       });
 
       /* Docs Tabs */
@@ -2430,6 +4010,24 @@ python3 -m kerykon --version`
           desc: "Run the interactive onboarding wizard to configure providers, pairing, and USER.md.",
           code: `python3 -m kerykon onboard
 # Choose QuickStart -> Provider -> Channel -> Safe Mode`
+        },
+        commands: {
+          lang: "commands",
+          desc: "Core interactive slash commands inside the Kerykon TUI and Telegram bot.",
+          code: `/routines         # Manage background scheduled tasks
+/drafts           # Inspect queued actions awaiting approval
+/approve <id>     # Approve and execute a pending draft
+/skills           # List and search 103+ lazy-loaded skills
+/vault <query>    # Search SQLite FTS5 memory & notes
+/clear            # Compact or reset the active context`
+        },
+        daemon: {
+          lang: "shell",
+          desc: "Run Kerykon continuously in Termux with wake-lock and security audit.",
+          code: `termux-wake-lock
+python3 -m kerykon daemon start
+python3 -m kerykon daemon status
+python3 -m kerykon audit --security`
         },
         bot: {
           lang: "shell",
@@ -2455,8 +4053,8 @@ python3 -m kerykon --version`
       const docDesc = document.getElementById("docDesc");
       const docLang = document.getElementById("docLang");
       const docCode = document.getElementById("docCode");
-      const copyDocBtn = document.getElementById("copyDocBtn");
-      const copyCloneBtn = document.getElementById("copyCloneBtn");
+      const downloadDocBtn = document.getElementById("downloadDocBtn");
+      const downloadCloneBtn = document.getElementById("downloadCloneBtn");
       const cloneCode = document.getElementById("cloneCode");
 
       function renderDoc() {
@@ -2478,8 +4076,8 @@ python3 -m kerykon --version`
         });
       });
 
-      copyDocBtn.addEventListener("click", () => copyText(DOC_DATA[state.docTab].code, copyDocBtn, "Copy"));
-      copyCloneBtn.addEventListener("click", () => copyText(cloneCode.textContent, copyCloneBtn, "Copy"));
+      downloadDocBtn.addEventListener("click", () => downloadText(DOC_DATA[state.docTab].code, `kerykon-${state.docTab}.sh`, downloadDocBtn, "Download"));
+      downloadCloneBtn.addEventListener("click", () => downloadText(cloneCode.textContent, "kerykon-clone.sh", downloadCloneBtn, "Download"));
 
       /* Release History Tabs (Open Source Page) */
       const RELEASES = {
@@ -2519,42 +4117,6 @@ python3 -m kerykon --version`
       });
 
       /* Feedback Note Form (GitHub Page, safe localStorage) */
-      const feedbackForm = document.getElementById("feedbackForm");
-      const fbName = document.getElementById("fbName");
-      const fbType = document.getElementById("fbType");
-      const fbMsg = document.getElementById("fbMsg");
-      const fbCount = document.getElementById("fbCount");
-
-      function loadNotesCount() {
-        try {
-          const list = JSON.parse(window.localStorage.getItem("kerykon_notes") || "[]");
-          return Array.isArray(list) ? list.length : 0;
-        } catch (_e) {
-          return 0;
-        }
-      }
-
-      function updateNotesLabel() {
-        const n = loadNotesCount();
-        fbCount.textContent = `${n} saved ${n === 1 ? "note" : "notes"}`;
-      }
-
-      feedbackForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const name = fbName.value.trim();
-        const msg = fbMsg.value.trim();
-        if (!name || !msg) return;
-        try {
-          const list = JSON.parse(window.localStorage.getItem("kerykon_notes") || "[]");
-          const next = Array.isArray(list) ? list : [];
-          next.push({ name, type: fbType.value, msg, ts: Date.now() });
-          window.localStorage.setItem("kerykon_notes", JSON.stringify(next));
-        } catch (_e) {}
-        fbMsg.value = "";
-        updateNotesLabel();
-        showToast("Note saved locally");
-      });
-
       /* Escape Key Handler */
       document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
@@ -2650,6 +4212,31 @@ python3 -m kerykon --version`
           colPhase[c] = (h % 1000) / 100;
           colSpeed[c] = 3.6 + (h % 5) * 1.15;
         }
+
+        buildDigitAtlas(dpr);
+      }
+
+      const atlasCanvas = document.createElement("canvas");
+      const atlasCtx = atlasCanvas.getContext("2d");
+
+      let atlasCell = 16;
+
+      function buildDigitAtlas(dpr) {
+        const colors = ["#ffffff", "#bdbdbd", "#6e6e6e", "#262626"];
+        atlasCell = Math.ceil(cellSize * dpr);
+        atlasCanvas.width = atlasCell * 10;
+        atlasCanvas.height = atlasCell * 4;
+        atlasCtx.clearRect(0, 0, atlasCanvas.width, atlasCanvas.height);
+        atlasCtx.font = `600 ${Math.max(8, cellSize - 1) * dpr}px "JetBrains Mono", monospace`;
+        atlasCtx.textAlign = "center";
+        atlasCtx.textBaseline = "middle";
+        for (let row = 0; row < 4; row++) {
+          atlasCtx.fillStyle = colors[row];
+          const cy = row * atlasCell + atlasCell * 0.5;
+          for (let d = 0; d < 10; d++) {
+            atlasCtx.fillText(String(d), d * atlasCell + atlasCell * 0.5, cy);
+          }
+        }
       }
 
       function renderNumericFrame(now) {
@@ -2663,12 +4250,10 @@ python3 -m kerykon --version`
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, viewportW, viewportH);
 
-        ctx.font = `600 ${Math.max(8, cellSize - 1)}px "JetBrains Mono", monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
 
         for (let c = 0; c < gridCols; c++) {
-          const x = c * cellSize + cellSize * 0.5;
+          const drawX = c * cellSize;
+          const x = drawX + cellSize * 0.5;
           const flowOffset = t * colSpeed[c] + colPhase[c];
           const headRow = flowOffset % (gridRows + 12);
           const dx = x - px;
@@ -2678,10 +4263,10 @@ python3 -m kerykon --version`
             const lum = cachedLuma[r * gridCols + c];
             if (lum <= 0) continue;
 
-            const y = r * cellSize + cellSize * 0.5;
+            const drawY = r * cellSize;
             let pointerBoost = 0;
             if (colNearPointer) {
-              const dy = y - py;
+              const dy = (drawY + cellSize * 0.5) - py;
               const dSq = dx * dx + dy * dy;
               if (dSq < radiusSq) {
                 pointerBoost = (1 - dSq / radiusSq) * 0.34 * state.pointerEnergy;
@@ -2690,21 +4275,22 @@ python3 -m kerykon --version`
 
             const distFromHead = (headRow - r + gridRows + 12) % (gridRows + 12);
             const streamBoost = distFromHead < 9 ? (1 - distFromHead / 9) * 0.36 : 0;
-            const intensity = Math.min(1, lum + streamBoost + pointerBoost);
+            const intensity = lum + streamBoost + pointerBoost;
             const streamTick = Math.floor(r - flowOffset);
             const digit = hash2D(c, streamTick) % 10;
+            const tier = intensity > 0.76 ? 0 : intensity > 0.42 ? 1 : intensity > 0.18 ? 2 : 3;
 
-            if (intensity > 0.76) {
-              ctx.fillStyle = "#ffffff";
-            } else if (intensity > 0.42) {
-              ctx.fillStyle = "#bdbdbd";
-            } else if (intensity > 0.18) {
-              ctx.fillStyle = "#6e6e6e";
-            } else {
-              ctx.fillStyle = "#262626";
-            }
-
-            ctx.fillText(String(digit), x, y);
+            ctx.drawImage(
+              atlasCanvas,
+              digit * atlasCell,
+              tier * atlasCell,
+              atlasCell,
+              atlasCell,
+              drawX,
+              drawY,
+              cellSize,
+              cellSize
+            );
           }
         }
       }
@@ -2724,41 +4310,65 @@ python3 -m kerykon --version`
 
       let rafId = null;
       function loop(now) {
-        state.pointerEnergy *= 0.95;
+        if (document.hidden) {
+          rafId = null;
+          return;
+        }
+        if (lenis && !hasGsap) {
+          lenis.raf(now);
+        }
+        state.pointerEnergy *= 0.94;
         if (state.pointerEnergy < 0.01) state.pointerEnergy = 0;
-        renderNumericFrame(now);
+        if (state.route === "home" && now >= scrollBusyUntil) { renderNumericFrame(now); }
         if (!reducedMotion) {
           rafId = window.requestAnimationFrame(loop);
         }
       }
 
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && !reducedMotion) {
+          if (rafId) window.cancelAnimationFrame(rafId);
+          rafId = window.requestAnimationFrame(loop);
+        }
+      });
+
       function init() {
         renderDoc();
         renderLayer(0);
-        renderEnvPreview();
         renderSkills();
         renderSkillInspector(SKILLS_DATA[0]);
         renderRelease("v1.0.0");
-        updateNotesLabel();
-        appendTerm("/status", "Kerykon v1.0.0 ready · 103 skills · 51 tools · Type /help or click a preset.");
 
         const initialHash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
         navigate(VALID_ROUTES.includes(initialHash) ? initialHash : "home", false);
 
         rebuildNumericGrid();
         renderNumericFrame(performance.now());
+        canvas.classList.add("is-ready");
         if (!reducedMotion) {
           window.cancelAnimationFrame(rafId);
           rafId = window.requestAnimationFrame(loop);
         }
       }
 
-      window.addEventListener("hashchange", () => {
-        const nextHash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
-        if (VALID_ROUTES.includes(nextHash) && nextHash !== state.route) {
-          navigate(nextHash, false);
+      function syncFromHistory(e) {
+        if (deployModal && deployModal.classList.contains("is-open")) {
+          deployModal.classList.remove("is-open");
+          return;
         }
-      });
+        if (state.menuOpen) {
+          setMenuOpen(false);
+          return;
+        }
+        const fromState = e && e.state && e.state.route;
+        const fromHash = (window.location.hash || "").replace(/^#/, "").toLowerCase();
+        const nextRoute = VALID_ROUTES.includes(fromState) ? fromState : (VALID_ROUTES.includes(fromHash) ? fromHash : "home");
+        if (nextRoute !== state.route) {
+          navigate(nextRoute, false);
+        }
+      }
+      window.addEventListener("popstate", syncFromHistory);
+      window.addEventListener("hashchange", syncFromHistory);
 
       if (sourceImg.complete && sourceImg.naturalWidth > 0) {
         init();
