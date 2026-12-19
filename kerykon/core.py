@@ -210,6 +210,19 @@ async def run_cli():
                     _lg = _rest[0] if len(_rest) > 0 else "english"
                     _goal = _rest[1] if len(_rest) > 1 else "polite greeting"
                     q = f"Write a short, natural phone call script in {_lg} for: {_goal}. Include a crisp English translation right underneath."
+                _gm_hit = False
+                if any(k in q.lower() for k in ("summarise my gmail", "summarize my gmail", "check my gmail", "read my gmail", "summarise gmail", "summarize gmail", "my emails", "unread emails", "check my emails", "summarise my emails", "summarize my emails")):
+                    import time as _t_em
+                    _ec = globals().get("_EMAIL_CACHE")
+                    if _ec and (_t_em.time() - _ec[0]) < 120:
+                        import shutil as _sh_e, textwrap as _tw_e
+                        _ew = max(20, _sh_e.get_terminal_size((60, 24)).columns)
+                        for _er in (_ec[1].strip() + "\n(0-token cache hit · 2m TTL)").splitlines():
+                            for _el in (_tw_e.wrap(_er, _ew - 2) if _er.strip() else [""]):
+                                print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_el.ljust(_ew - 2)} \033[0m")
+                        render_status(0, 0, 0.0, mode, vault_stats(DB, HOME)["total"])
+                        continue
+                    _gm_hit = True
                 if any(k in q.lower() for k in ("summarise my gmail", "summarize my gmail", "check my gmail", "read my gmail", "summarise gmail", "summarize gmail", "my emails", "unread emails", "check my emails", "summarise my emails", "summarize my emails")):
                     try:
                         from kerykon.social import _fetch_gmail_unread_sync
@@ -217,6 +230,7 @@ async def run_cli():
                         if _em:
                             _etxt = "\n".join(f"- From: {e.get('sender', e.get('from', '?'))} | Subject: {e.get('subject', '?')} | {str(e.get('snippet', e.get('body', '')))[:180]}" for e in _em)
                             q = f"Summarize these unread Gmail emails concisely by priority and note any that need a reply:\n{_etxt}"
+                            globals()["_EMAIL_PENDING"] = True
                         else:
                             q = "Tell the user their Gmail inbox currently has 0 unread emails."
                     except Exception as _ge:
@@ -226,6 +240,8 @@ async def run_cli():
                 try:
                     async with Spinner("thinking"):
                         ans, tin, tout, dt = await ask(q, mode, client)
+                        if globals().get("_EMAIL_PENDING"):
+                            import time as _t_em2; globals()["_EMAIL_CACHE"] = (_t_em2.time(), ans); globals()["_EMAIL_PENDING"] = False
                     import shutil as _sh2, textwrap as _tw2
                     _ow = max(20, _sh2.get_terminal_size((60, 24)).columns)
                     for _raw in ans.strip().replace("\n\n", "\n").splitlines():
