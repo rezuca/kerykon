@@ -449,8 +449,13 @@ def run_onboard() -> int:
             env["SIGNAL_NUMBER"] = sn
 
     # Skills & Security (exposed in Manual, auto-configured in QuickStart)
+    note("Security & Setup Warning", [
+        "Never share ~/.kerykon/.env, API keys, bot tokens, or Gmail App Passwords.",
+        "Kerykon can run shell commands, dial calls, and send SMS or emails when asked — review prompts carefully.",
+        "On Android Termux, install Fira Code for clean art and the Termux:API app (same source) for phone shortcuts.",
+    ])
     note("Skills status", [
-        f"Loaded: 103   Tools: 51",
+        f"Loaded: 113   Tools: 51",
         f"Platform: {platform.system().lower()}",
     ])
     if confirm("Configure skills & security now? (recommended)", default=True):
