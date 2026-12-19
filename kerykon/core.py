@@ -226,7 +226,8 @@ async def run_cli():
                 if any(k in q.lower() for k in ("summarise my gmail", "summarize my gmail", "check my gmail", "read my gmail", "summarise gmail", "summarize gmail", "my emails", "unread emails", "check my emails", "summarise my emails", "summarize my emails")):
                     try:
                         from kerykon.social import _fetch_gmail_unread_sync
-                        _em = await asyncio.to_thread(_fetch_gmail_unread_sync, 5)
+                        async with Spinner("fetching gmail"):
+                            _em = await asyncio.to_thread(_fetch_gmail_unread_sync, 5)
                         if _em:
                             _etxt = "\n".join(f"- From: {e.get('sender', e.get('from', '?'))} | Subject: {e.get('subject', '?')} | {str(e.get('snippet', e.get('body', '')))[:180]}" for e in _em)
                             q = f"Summarize these unread Gmail emails concisely by priority and note any that need a reply:\n{_etxt}"
