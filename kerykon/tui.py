@@ -156,10 +156,53 @@ def render_banner(model, home, n_skills, n_tools, vault_count=0, mode="default",
 
 def render_status(tin, tout, elapsed, mode, vault_count=0):
     fill = max(1, min(10, int((tin + tout) / 500) + 1))
-    bar = grad_text("█" * fill) + D + "░" * (10 - fill) + R
+    fill = max(1, min(6, int((tin + tout) / 700) + 1)); bar = grad_text("█" * fill) + D + "░" * (6 - fill) + R
     import shutil as _sh
     bg = "\033[48;2;20;18;38m"
-    raw = f"{D}[{bar}{D}] {tin}+{tout} tok · {elapsed:.1f}s · {mode} · vault:{vault_count}{R}"
+    raw = f"{D}[{bar}{D}] {tin}+{tout} · {elapsed:.1f}s · v:{vault_count}{R}"
     _w = max(20, _sh.get_terminal_size((60, 24)).columns)
     _pad = max(0, _w - _vis(raw) - 2)
     print(f"{bg} {raw.replace(R, R + bg)}{' ' * _pad} {R}\n")
+
+
+def _fmt_md_inline(text: str, bg: str) -> str:
+    import re as _re
+    fg = "\033[38;2;245;245;247m"
+    # inline `code`
+    text = _re.sub(r"`([^`]+)`", lambda m: f"\033[38;2;147;197;253m{m.group(1)}\033[0m{bg}{fg}", text)
+    # **bold**
+    text = _re.sub(r"\*\*([^*]+)\*\*", lambda m: f"\033[1;38;2;255;255;255m{m.group(1)}\033[0m{bg}{fg}", text)
+    # *italic*
+    text = _re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", lambda m: f"\033[3m{m.group(1)}\033[0m{bg}{fg}", text)
+    return text
+
+
+def render_reply(text: str) -> None:
+    """Render an assistant reply inside a Midnight Violet card with Markdown styling and ▌ rail."""
+    import re as _re, shutil as _sh, textwrap as _tw
+    bg = "\033[48;2;34;30;58m"
+    fg = "\033[38;2;245;245;247m"
+    rail = f"{bg}\033[38;2;167;139;250m▌{R}{bg}{fg} "
+    w = max(24, _sh.get_terminal_size((60, 24)).columns)
+    inner_w = max(12, w - 3)
+    for raw in (text or "").strip().replace("\n\n", "\n").splitlines():
+        st = raw.strip()
+        if not st:
+            print(f"{rail}{' ' * inner_w} {R}")
+            continue
+        if _re.fullmatch(r"[-*_]{3,}", st):
+            bar = "─" * min(inner_w, 28)
+            print(f"{bg}\033[38;2;167;139;250m▌{R}{bg}\033[38;2;92;84;130m {bar}{' ' * max(0, inner_w - len(bar))} {R}")
+            continue
+        hm = _re.match(r"^(#{1,3})\s+(.*)", st)
+        if hm:
+            htxt = hm.group(2).strip()
+            for hl in (_tw.wrap(htxt, inner_w) or [htxt]):
+                pad = max(0, inner_w - len(hl))
+                print(f"{bg}\033[38;2;167;139;250m▌{R}{bg}\033[1;38;2;196;181;253m {hl}{' ' * pad} {R}")
+            continue
+        for ln in (_tw.wrap(raw, inner_w) or [""]):
+            styled = _fmt_md_inline(ln, bg)
+            pad = max(0, inner_w - _vis(styled))
+            print(f"{rail}{styled}{' ' * pad} {R}")
+

@@ -5,7 +5,7 @@ from kerykon.skills import seed_workspace
 from kerykon.social import SocialHub
 from kerykon.subagent import auto_compact, auto_learn_skill, run_parallel, run_subagent
 from kerykon.tools import TOOLS, pick_tools, rollback_last, run_tool
-from kerykon.tui import B, D, R, Spinner, grad_text, pick_skills, render_banner, render_status
+from kerykon.tui import B, D, R, Spinner, grad_text, pick_skills, render_banner, render_reply, render_status
 from kerykon.vault import (
     PERSONALITIES, archive, cost_report, forget, get_soul,
     get_cached, init_vault, log_tokens, recall, remember, set_cached, vault_stats,
@@ -116,7 +116,7 @@ async def run_cli():
                     _w = max(20, _sh.get_terminal_size((60, 24)).columns)
                     print("\033[1A\r\033[2K", end="")
                     for _ln in (_tw.wrap(q.strip(), _w - 2) or [q.strip()]):
-                        print(f"\033[48;2;20;18;38m\033[38;2;245;245;247m {_ln.ljust(_w - 2)} \033[0m")
+                        print(f"\033[48;2;20;18;38m\033[38;2;167;139;250m› \033[38;2;245;245;247m{_ln.ljust(max(1, _w - 3))} \033[0m")
                 q = q.strip()
                 if not q: continue
                 if q.lower() in ("quit", "exit", "/exit", "/quit"): break
@@ -277,11 +277,7 @@ async def run_cli():
                             globals()["_LAST_DRAFT"] = ans.strip()
                         if globals().get("_EMAIL_PENDING"):
                             import time as _t_em2; globals()["_EMAIL_CACHE"] = (_t_em2.time(), ans); globals()["_EMAIL_PENDING"] = False
-                    import shutil as _sh2, textwrap as _tw2
-                    _ow = max(20, _sh2.get_terminal_size((60, 24)).columns)
-                    for _raw in ans.strip().replace("\n\n", "\n").splitlines():
-                        for _ol in (_tw2.wrap(_raw, _ow - 2) if _raw.strip() else [""]):
-                            print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_ol.ljust(_ow - 2)} \033[0m")
+                    render_reply(ans)
                     render_status(tin, tout, dt, mode, vault_stats(DB, HOME)["total"])
                 except Exception as e:
                     print(f"\n\033[38;2;255;85;110m✗ {_friendly_err(e)}{R}\n")
