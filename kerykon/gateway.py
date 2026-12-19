@@ -391,11 +391,27 @@ CONTROL_UI_HTML = r"""<!doctype html>
     return state.threads.find(t => t.id === state.activeThreadId) || null;
   }
 
-  function closeMobile() {
+  function hasOpenMobile() {
+    return sidebar.classList.contains('mobile-open') || rightPane.classList.contains('mobile-open') || quickPopover.classList.contains('open');
+  }
+  function pushPanelState() {
+    if (isMobile() && !(history.state && history.state.kPanel)) {
+      history.pushState({ kPanel: true }, '');
+    }
+  }
+  function closeMobile(fromPop) {
+    const wasOpen = hasOpenMobile();
     sidebar.classList.remove('mobile-open');
     rightPane.classList.remove('mobile-open');
+    quickPopover.classList.remove('open');
     mobileBackdrop.classList.remove('open');
+    if (wasOpen && !fromPop && history.state && history.state.kPanel) {
+      history.back();
+    }
   }
+  window.addEventListener('popstate', () => {
+    if (hasOpenMobile()) closeMobile(true);
+  });
 
   function copyText(txt) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -687,11 +703,11 @@ CONTROL_UI_HTML = r"""<!doctype html>
   document.getElementById('railHome').addEventListener('click', newChat);
 
   document.getElementById('toggleLeftBtn').addEventListener('click', () => {
-    if (isMobile()) { sidebar.classList.toggle('mobile-open'); rightPane.classList.remove('mobile-open'); mobileBackdrop.classList.toggle('open', sidebar.classList.contains('mobile-open')); }
+    if (isMobile()) { const open = sidebar.classList.toggle('mobile-open'); rightPane.classList.remove('mobile-open'); mobileBackdrop.classList.toggle('open', open); if (open) pushPanelState(); }
     else shell.classList.toggle('hide-left');
   });
   document.getElementById('toggleRightBtn').addEventListener('click', () => {
-    if (isMobile()) { rightPane.classList.toggle('mobile-open'); sidebar.classList.remove('mobile-open'); mobileBackdrop.classList.toggle('open', rightPane.classList.contains('mobile-open')); }
+    if (isMobile()) { const open = rightPane.classList.toggle('mobile-open'); sidebar.classList.remove('mobile-open'); mobileBackdrop.classList.toggle('open', open); if (open) pushPanelState(); }
     else shell.classList.toggle('hide-right');
   });
   document.getElementById('closeRightBtn').addEventListener('click', () => isMobile() ? closeMobile() : shell.classList.add('hide-right'));
@@ -705,7 +721,7 @@ CONTROL_UI_HTML = r"""<!doctype html>
   document.getElementById('personaFilterBtn').addEventListener('click', () => toast('Showing all sessions'));
 
   document.querySelectorAll('.pane-tab').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; renderRightPane(); }));
-  const focusTab = t => { state.activeTab = t; if (isMobile()) { rightPane.classList.add('mobile-open'); mobileBackdrop.classList.add('open'); } else shell.classList.remove('hide-right'); renderRightPane(); };
+  const focusTab = t => { state.activeTab = t; if (isMobile()) { rightPane.classList.add('mobile-open'); mobileBackdrop.classList.add('open'); pushPanelState(); } else shell.classList.remove('hide-right'); renderRightPane(); };
   document.getElementById('railSkills').addEventListener('click', () => focusTab('skills'));
   document.getElementById('railDash').addEventListener('click', () => focusTab('dashboard'));
   document.getElementById('railSystem').addEventListener('click', () => focusTab('system'));
