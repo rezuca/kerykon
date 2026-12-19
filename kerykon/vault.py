@@ -1,5 +1,22 @@
-import hashlib, re, sqlite3, time
+"""
+kerykon/vault.py — Drop-in KeryDB-backed memory, BM25 recall, SQLite-compatible execute() shim,
+token log, and 0-token reply cache.
+
+Wraps KeryDB cleanly so existing Kerykon modules (core.py, subagent.py, tools.py,
+tools_extra.py, gateway.py) keep calling db.execute(...), .fetchone(), .fetchall(),
+.description, .rowcount, and db.commit() with zero edits.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import re
+import time
 from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+
+from kerykon.kerydb import KeryDB
 
 PERSONALITIES = {
     "default": "Sharp, fast, direct personal AI agent. No fluff.",
@@ -9,137 +26,457 @@ PERSONALITIES = {
     "coach": "Practical, disciplined strategist. Actionable next steps.",
 }
 
-def init_vault(home: Path) -> sqlite3.Connection:
+_SKIP_CACHE_RE = re.compile(
+    r"\b(email|emails|gmail|inbox|unread|mail|today|now|latest|current|live|"
+    r"weather|time|date|news|price|send|reply|delete|remove|run|exec|git|status)\b",
+    re.I,
+)
+
+_INSERT_RE = re.compile(
+    r"^\s*INSERT\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]+)\)\s*VALUES\s*\((.+)\)\s*;?\s*$",
+    re.I | re.S,
+)
+
+_TABLE_COLS: Dict[str, List[str]] = {
+    "history": ["id", "role", "content", "ts"],
+    "facts": ["id", "key", "value", "tag", "importance", "ts"],
+    "drafts": ["id", "platform", "recipient", "body", "status", "ts"],
+    "routines": ["id", "name", "prompt", "interval_sec", "next_run", "status", "ts"],
+    "token_usage": ["id", "model", "tin", "tout", "ts"],
+}
+
+
+def _norm_key(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").strip().lower())
+
+
+def _cache_key(prompt: str) -> str:
+    return "rc:" + hashlib.sha256(_norm_key(prompt).encode("utf-8")).hexdigest()[:24]
+
+
+class _CompatCursor:
+    def __init__(
+        self,
+        rows: List[Tuple[Any, ...]],
+        description: Optional[List[Tuple[str, None, None, None, None, None, None]]] = None,
+        rowcount: int = 0,
+        lastrowid: int = 0,
+    ) -> None:
+        self._rows = list(rows)
+        self._idx = 0
+        self.description = description or []
+        self.rowcount = rowcount
+        self.lastrowid = lastrowid
+
+    def fetchall(self) -> List[Tuple[Any, ...]]:
+        out = self._rows[self._idx :]
+        self._idx = len(self._rows)
+        return out
+
+    def fetchone(self) -> Optional[Tuple[Any, ...]]:
+        if self._idx >= len(self._rows):
+            return None
+        row = self._rows[self._idx]
+        self._idx += 1
+        return row
+
+    def fetchmany(self, size: int = 1) -> List[Tuple[Any, ...]]:
+        out = self._rows[self._idx : self._idx + max(0, int(size))]
+        self._idx += len(out)
+        return out
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+def _extract_select_cols(query: str) -> List[Tuple[str, None, None, None, None, None, None]]:
+    m = re.match(r"^\s*SELECT\s+(.*?)\s+FROM\s+([A-Za-z_][A-Za-z0-9_]*)", query, re.I | re.S)
+    if not m:
+        return []
+    cols_raw = m.group(1).strip()
+    table = m.group(2).strip().lower()
+    if cols_raw == "*":
+        return [(c, None, None, None, None, None, None) for c in _TABLE_COLS.get(table, [])]
+    names: List[Tuple[str, None, None, None, None, None, None]] = []
+    for part in cols_raw.split(","):
+        p = part.strip()
+        alias_m = re.search(r"\bAS\s+([A-Za-z_][A-Za-z0-9_]*)\s*$", p, re.I)
+        name = alias_m.group(1) if alias_m else p.split(".")[-1].strip()
+        names.append((name, None, None, None, None, None, None))
+    return names
+
+
+class _KeryDBCompat:
+    """Thin SQLite-compatible adapter over KeryDB."""
+
+    def __init__(self, db: KeryDB) -> None:
+        self._db = db
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._db, name)
+
+    def _next_id(self, table: str) -> int:
+        key = f"seq:{table.lower()}"
+        seq = int(self._db.kv_get(key, 0) or 0) + 1
+        self._db.kv_set(key, seq)
+        return seq
+
+    def _rewrite_insert(self, query: str, params: Tuple[Any, ...]) -> Tuple[str, Tuple[Any, ...], int]:
+        m = _INSERT_RE.match(query)
+        if not m:
+            return query, params, 0
+        table, cols_str, vals_str = m.group(1), m.group(2), m.group(3)
+        cols = [c.strip() for c in cols_str.split(",")]
+        t_low = table.lower()
+        new_id = 0
+        if "id" not in [c.lower() for c in cols] and t_low in _TABLE_COLS:
+            new_id = self._next_id(t_low)
+            cols = ["id"] + cols
+            vals_str = "?, " + vals_str
+            params = (new_id,) + params
+        # Supply default ts when omitted for known tables
+        if "ts" in _TABLE_COLS.get(t_low, []) and "ts" not in [c.lower() for c in cols]:
+            cols.append("ts")
+            vals_str = vals_str + ", ?"
+            params = params + (time.time(),)
+        # Supply default status='pending' for drafts when omitted
+        if t_low == "drafts" and "status" not in [c.lower() for c in cols]:
+            cols.append("status")
+            vals_str = vals_str + ", ?"
+            params = params + ("pending",)
+        rebuilt = f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({vals_str})"
+        return rebuilt, params, new_id
+
+    def execute(self, query: str, params: Sequence[Any] = ()) -> _CompatCursor:
+        q = (query or "").strip()
+        if not q or q.upper().startswith("PRAGMA"):
+            return _CompatCursor([])
+
+        p = tuple(params) if params is not None else ()
+        q_up = q.upper()
+
+        if q_up.startswith("INSERT"):
+            q, p, new_id = self._rewrite_insert(q, p)
+            self._db.sql(q, p)
+            return _CompatCursor([], rowcount=1, lastrowid=new_id)
+
+        if q_up.startswith(("SELECT", "WITH")):
+            desc = _extract_select_cols(q)
+            rows = self._db.sql(q, p)
+            return _CompatCursor(rows, description=desc, rowcount=len(rows))
+
+        rows = self._db.sql(q, p)
+        return _CompatCursor(rows, rowcount=len(rows) if rows else 0)
+
+    def executemany(self, query: str, seq_of_params: Iterable[Sequence[Any]]) -> _CompatCursor:
+        count = 0
+        for row_params in seq_of_params:
+            self.execute(query, row_params)
+            count += 1
+        return _CompatCursor([], rowcount=count)
+
+    def cursor(self) -> "_KeryDBCompat":
+        return self
+
+    def commit(self) -> None:
+        pass
+
+    def close(self) -> None:
+        self._db.close()
+
+
+def init_vault(home: Path) -> _KeryDBCompat:
+    home = Path(home)
     home.mkdir(parents=True, exist_ok=True)
+
     for fname, default in [
         ("SOUL.md", "# Kerykon Soul\nDirect, fast, honest. Never send external messages without user approval.\n"),
-        ("USER.md", "# User Profile\nOwner: Rishad Alam (rezuca). Mobile-first Termux builder.\n"),
-        ("MEMORY.md", "# Core Memory\n"),
+        ("USER.md", "# User Profile\n"),
+        ("MEMORY.md", "# Kerykon Memory\n"),
     ]:
         p = home / fname
-        if not p.exists(): p.write_text(default, encoding="utf-8")
-    db = sqlite3.connect(home / "kerykon.db", check_same_thread=False)
-    db.execute("PRAGMA journal_mode=WAL")
-    db.execute("PRAGMA synchronous=NORMAL")
-    db.executescript("""
-        CREATE TABLE IF NOT EXISTS facts(
-            key TEXT PRIMARY KEY, value TEXT, tag TEXT DEFAULT 'general',
-            importance INT DEFAULT 3, updated REAL);
-        CREATE TABLE IF NOT EXISTS entities(
-            name TEXT PRIMARY KEY, kind TEXT, details TEXT, updated REAL);
-        CREATE TABLE IF NOT EXISTS vault_hashes(h TEXT PRIMARY KEY);
-        CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts USING fts5(kind, content, meta, ts UNINDEXED);
-        CREATE TABLE IF NOT EXISTS history(
-            id INTEGER PRIMARY KEY AUTOINCREMENT, role TEXT, content TEXT, ts REAL);
-        CREATE TABLE IF NOT EXISTS token_stats(
-            id INTEGER PRIMARY KEY AUTOINCREMENT, model TEXT, tin INT, tout INT, ts REAL);
-        CREATE TABLE IF NOT EXISTS routines(
-            id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, every_min INT, prompt TEXT, last_run REAL DEFAULT 0);
-        CREATE TABLE IF NOT EXISTS reply_cache(h TEXT PRIMARY KEY, answer TEXT, ts REAL);
-        CREATE TABLE IF NOT EXISTS drafts(
-            id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT, recipient TEXT, body TEXT, status TEXT DEFAULT 'pending', ts REAL);
-    """)
-    cols = {r[1] for r in db.execute("PRAGMA table_info(token_stats)")}
-    if cols and "tin" not in cols:
-        db.execute("DROP TABLE token_stats")
-        db.execute("CREATE TABLE token_stats(id INTEGER PRIMARY KEY AUTOINCREMENT, model TEXT, tin INT, tout INT, ts REAL)")
-    db.commit()
+        if not p.exists():
+            p.write_text(default, encoding="utf-8")
+
+    db_path = home / "kerykon.kdb"
+    passphrase = os.getenv("KERYDB_PASSPHRASE", "").strip() or None
+    raw_db = KeryDB(str(db_path), passphrase=passphrase, multi_process=True)
+    db = _KeryDBCompat(raw_db)
+
+    raw_db.sql(
+        """
+        CREATE TABLE IF NOT EXISTS history (
+            id INTEGER PRIMARY KEY,
+            role TEXT NOT NULL,
+            content TEXT NOT NULL,
+            ts REAL
+        )
+        """
+    )
+    raw_db.sql(
+        """
+        CREATE TABLE IF NOT EXISTS facts (
+            id INTEGER PRIMARY KEY,
+            key TEXT NOT NULL,
+            value TEXT NOT NULL,
+            tag TEXT,
+            importance INTEGER,
+            ts REAL
+        )
+        """
+    )
+    raw_db.sql(
+        """
+        CREATE TABLE IF NOT EXISTS drafts (
+            id INTEGER PRIMARY KEY,
+            platform TEXT,
+            recipient TEXT,
+            body TEXT,
+            status TEXT,
+            ts REAL
+        )
+        """
+    )
+    raw_db.sql(
+        """
+        CREATE TABLE IF NOT EXISTS routines (
+            id INTEGER PRIMARY KEY,
+            name TEXT,
+            prompt TEXT,
+            interval_sec INTEGER,
+            next_run REAL,
+            status TEXT,
+            ts REAL
+        )
+        """
+    )
+    raw_db.sql(
+        """
+        CREATE TABLE IF NOT EXISTS token_usage (
+            id INTEGER PRIMARY KEY,
+            model TEXT NOT NULL,
+            tin INTEGER NOT NULL,
+            tout INTEGER NOT NULL,
+            ts REAL NOT NULL
+        )
+        """
+    )
+
+    legacy_sqlite = home / "kerykon.db"
+    if legacy_sqlite.exists() and not raw_db.kv_get("sqlite_migrated"):
+        try:
+            summary = raw_db.migrate_from_sqlite(str(legacy_sqlite))
+            raw_db.kv_set("sqlite_migrated", {"ts": time.time(), "summary": summary})
+        except Exception as exc:
+            raw_db.kv_set("sqlite_migrate_error", str(exc))
+
     return db
 
-def _sync_memory_md(db, home: Path):
-    rows = db.execute("SELECT key, value, tag FROM facts ORDER BY importance DESC, updated DESC LIMIT 30").fetchall()
-    lines = ["# Core Memory"] + [f"- [{t}] {k}: {v}" for k, v, t in rows]
-    (home / "MEMORY.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-def archive(db, kind: str, content: str, meta: str = ""):
+def _sync_memory_md(db: _KeryDBCompat, home: Path) -> None:
+    home = Path(home)
+    try:
+        docs = db.list_docs(namespace="memory", limit=200)
+        docs.sort(
+            key=lambda d: (
+                -int((d.get("meta") or {}).get("importance", 3)),
+                -float(d.get("updated_at", 0.0) or 0.0),
+            )
+        )
+        lines: List[str] = ["# Kerykon Memory", ""]
+        for d in docs:
+            title = (d.get("title") or "").strip()
+            body = (d.get("text") or "").strip()
+            tags = d.get("tags") or []
+            tag_str = f" [{', '.join(tags)}]" if tags else ""
+            if title:
+                lines.append(f"- **{title}**{tag_str}: {body}")
+            elif body:
+                lines.append(f"- {body}")
+        (home / "MEMORY.md").write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+    except Exception:
+        pass
+
+
+def archive(db: _KeryDBCompat, kind: str, content: str, meta: str = "") -> str:
     text = (content or "").strip()
-    if len(text) < 4: return
-    h = hashlib.sha256(f"{kind}:{text[:400]}".encode()).hexdigest()
-    if db.execute("SELECT 1 FROM vault_hashes WHERE h=?", (h,)).fetchone(): return
-    db.execute("INSERT INTO vault_hashes(h) VALUES(?)", (h,))
-    db.execute("INSERT INTO vault_fts(kind, content, meta, ts) VALUES(?,?,?,?)", (kind, text[:4000], meta, time.time()))
-    db.commit()
+    if not text:
+        return ""
+    return db.put_doc(
+        "archive",
+        text,
+        title=(kind or "note").strip(),
+        tags=[(kind or "note").strip().lower()],
+        meta={"meta": meta, "kind": kind},
+    )
 
-def remember(db, home: Path, key: str, value: str, tag: str = "general", importance: int = 3):
-    db.execute("INSERT OR REPLACE INTO facts(key,value,tag,importance,updated) VALUES(?,?,?,?,?)",
-               (key.strip(), value.strip(), tag.strip() or "general", max(1, min(5, int(importance))), time.time()))
-    archive(db, "fact", f"{key}: {value}", tag)
+
+def remember(
+    db: _KeryDBCompat,
+    home: Path,
+    key: str,
+    value: str,
+    tag: str = "general",
+    importance: int = 3,
+) -> str:
+    clean_key = (key or "").strip()
+    clean_val = (value or "").strip()
+    doc_id = f"mem:{_norm_key(clean_key)[:80]}" if clean_key else None
+    saved = db.put_doc(
+        "memory",
+        clean_val,
+        doc_id=doc_id,
+        title=clean_key,
+        tags=[(tag or "general").strip().lower()],
+        meta={"importance": int(importance), "tag": tag, "key": clean_key},
+    )
+    try:
+        db.execute(
+            "INSERT INTO facts (key, value, tag, importance) VALUES (?, ?, ?, ?)",
+            (clean_key, clean_val, tag, int(importance)),
+        )
+    except Exception:
+        pass
     _sync_memory_md(db, home)
-    db.commit()
+    return saved
 
-def save_entity(db, name: str, kind: str, details: str):
-    db.execute("INSERT OR REPLACE INTO entities(name,kind,details,updated) VALUES(?,?,?,?)",
-               (name.strip(), kind.strip() or "topic", details.strip(), time.time()))
-    archive(db, "entity", f"{name} ({kind}): {details}", kind)
-    db.commit()
 
-def forget(db, home: Path, query: str) -> int:
-    q = f"%{query.strip()}%"
-    cur = db.execute("DELETE FROM facts WHERE key LIKE ? OR value LIKE ? OR tag LIKE ?", (q, q, q))
-    _sync_memory_md(db, home); db.commit()
-    return cur.rowcount
+def save_entity(db: _KeryDBCompat, name: str, kind: str, details: str) -> str:
+    clean_name = (name or "").strip()
+    clean_kind = (kind or "entity").strip().lower()
+    doc_id = f"ent:{_norm_key(clean_name)[:80]}" if clean_name else None
+    return db.put_doc(
+        "entities",
+        (details or "").strip(),
+        doc_id=doc_id,
+        title=clean_name,
+        tags=[clean_kind],
+        meta={"kind": clean_kind, "name": clean_name},
+    )
 
-def recall(db, query: str, limit: int = 6) -> str:
-    tokens = re.findall(r"[A-Za-z0-9_]+", query or "")
-    out = []
-    if tokens:
-        like = f"%{tokens[0]}%"
-        for k, v, t in db.execute("SELECT key,value,tag FROM facts WHERE key LIKE ? OR value LIKE ? LIMIT 4", (like, like)):
-            out.append(f"[fact:{t}] {k} = {v}")
-        for n, k, d in db.execute("SELECT name,kind,details FROM entities WHERE name LIKE ? OR details LIKE ? LIMIT 3", (like, like)):
-            out.append(f"[entity:{k}] {n}: {d}")
-        fts_q = " OR ".join(f'"{t}"' for t in tokens[:6])
-        try:
-            for k, c in db.execute("SELECT kind, substr(content,1,240) FROM vault_fts WHERE vault_fts MATCH ? ORDER BY bm25(vault_fts) LIMIT ?", (fts_q, limit)):
-                out.append(f"[{k}] {c}")
-        except sqlite3.OperationalError:
-            pass
-    return "\n".join(dict.fromkeys(out))[:1800] or "No matching memories."
 
-def vault_stats(db, home: Path) -> dict:
-    f = db.execute("SELECT COUNT(*) FROM facts").fetchone()[0]
-    e = db.execute("SELECT COUNT(*) FROM entities").fetchone()[0]
-    a = db.execute("SELECT COUNT(*) FROM vault_fts").fetchone()[0]
-    kb = int((home / "kerykon.db").stat().st_size / 1024) if (home / "kerykon.db").exists() else 0
-    return {"facts": f, "entities": e, "archive": a, "total": f + e + a, "kb": kb}
+def forget(db: _KeryDBCompat, home: Path, query: str) -> int:
+    q = (query or "").strip()
+    if not q:
+        return 0
+    hits = db.search(q, limit=25)
+    removed = 0
+    q_low = q.lower()
+    for hit in hits:
+        doc_id = hit.get("id") or hit.get("doc_id")
+        if not doc_id:
+            continue
+        hay = f"{hit.get('title', '')} {hit.get('text', '')}".lower()
+        if q_low in hay or float(hit.get("score", 0.0) or 0.0) > 0.25:
+            if db.delete_doc(doc_id):
+                removed += 1
+    if removed:
+        _sync_memory_md(db, home)
+    return removed
 
-def get_soul(home: Path, mode: str = "default") -> str:
-    soul = (home / "SOUL.md").read_text(encoding="utf-8", errors="ignore")[:700]
-    user = (home / "USER.md").read_text(encoding="utf-8", errors="ignore")[:500]
-    mem = (home / "MEMORY.md").read_text(encoding="utf-8", errors="ignore")[:900]
-    return f"{soul}\n{user}\n{mem}\nMode ({mode}): {PERSONALITIES.get(mode, PERSONALITIES['default'])}"
 
-def log_tokens(db, model: str, tin: int, tout: int):
-    db.execute("INSERT INTO token_stats(model,tin,tout,ts) VALUES(?,?,?,?)", (model, tin, tout, time.time()))
-    db.commit()
-
-def cost_report(db) -> str:
-    rows = db.execute("SELECT model, COUNT(*), COALESCE(SUM(tin),0), COALESCE(SUM(tout),0) FROM token_stats GROUP BY model").fetchall()
-    if not rows: return "No API usage logged yet."
-    lines = []
-    for m, calls, tin, tout in rows:
-        rate = (0.17, 0.36) if "20b" in m else (0.33, 0.71)
-        usd = (tin * rate[0] + tout * rate[1]) / 1_000_000
-        lines.append(f"{m}: {calls} calls | {tin:,} in / {tout:,} out (~${usd:.4f})")
+def recall(db: _KeryDBCompat, query: str, limit: int = 6) -> str:
+    q = (query or "").strip()
+    if not q:
+        return ""
+    hits = db.search(q, limit=max(1, int(limit)))
+    if not hits:
+        return "No matching memories found."
+    lines: List[str] = []
+    for h in hits:
+        ns = h.get("namespace", "memory")
+        title = (h.get("title") or "").strip()
+        text = (h.get("text") or "").strip().replace("\n", " ")
+        if len(text) > 220:
+            text = text[:219] + "…"
+        label = f"[{ns}] {title}: " if title else f"[{ns}] "
+        lines.append(f"- {label}{text}")
     return "\n".join(lines)
 
-_NO_CACHE = ("my ", " my", "me ", " me", "i ", "i'm", "i've", "remember", "forget", "usual", "favorite", "order", "send", "book", "skill", "vault", "draft", "approve", "who is", "who am", "what do", "today", "now", "time", "date")
+
+def vault_stats(db: _KeryDBCompat, home: Path) -> Dict[str, Any]:
+    s = db.stats()
+    n_mem = len(db.list_docs(namespace="memory", limit=5000))
+    n_ent = len(db.list_docs(namespace="entities", limit=5000))
+    n_arc = len(db.list_docs(namespace="archive", limit=5000))
+    total = int(s.get("docs", n_mem + n_ent + n_arc))
+    return {
+        "engine": "kerydb",
+        "memories": n_mem,
+        "entities": n_ent,
+        "archive": n_arc,
+        "docs": total,
+        "cache": int(s.get("cache_entries", s.get("cache", 0))),
+        "total": total,
+        "encrypted": bool(getattr(db, "encrypted", False)),
+        "path": str(Path(home) / "kerykon.kdb"),
+    }
+
+
+def get_soul(home: Path, mode: str = "default") -> str:
+    home = Path(home)
+    parts: List[str] = []
+    for fname in ("SOUL.md", "USER.md", "MEMORY.md"):
+        p = home / fname
+        if p.exists():
+            try:
+                content = p.read_text(encoding="utf-8", errors="ignore").strip()
+                if content:
+                    parts.append(content)
+            except OSError:
+                continue
+    persona = PERSONALITIES.get(mode, PERSONALITIES["default"])
+    parts.append(f"Personality ({mode}): {persona}")
+    return "\n\n".join(parts)
+
+
+def log_tokens(db: _KeryDBCompat, model: str, tin: int, tout: int) -> None:
+    try:
+        db.execute(
+            "INSERT INTO token_usage (model, tin, tout) VALUES (?, ?, ?)",
+            (str(model or "unknown"), int(tin or 0), int(tout or 0)),
+        )
+    except Exception:
+        pass
+
+
+def cost_report(db: _KeryDBCompat) -> str:
+    try:
+        rows = db.execute(
+            "SELECT model, COUNT(*), SUM(tin), SUM(tout) FROM token_usage GROUP BY model"
+        ).fetchall()
+    except Exception as exc:
+        return f"Token report unavailable: {exc}"
+    if not rows:
+        return "No token usage recorded yet."
+    lines = ["Token usage (KeryDB):"]
+    grand_in = 0
+    grand_out = 0
+    for model, calls, s_in, s_out in rows:
+        ti = int(s_in or 0)
+        to = int(s_out or 0)
+        grand_in += ti
+        grand_out += to
+        lines.append(f"- {model}: {calls} calls · {ti} in / {to} out ({ti + to} total)")
+    lines.append(f"Total: {grand_in} in / {grand_out} out ({grand_in + grand_out} tokens)")
+    return "\n".join(lines)
+
 
 def _skip_cache(prompt: str) -> bool:
-    t = f" {prompt.strip().lower()} "
-    return any(k in t for k in _NO_CACHE)
+    p = (prompt or "").strip()
+    if not p or p.startswith("/") or len(p) > 320:
+        return True
+    return bool(_SKIP_CACHE_RE.search(p))
 
-def get_cached(db, prompt: str, ttl: int = 86400):
-    if _skip_cache(prompt): return None
-    h = hashlib.sha256(prompt.strip().lower().encode()).hexdigest()
-    row = db.execute("SELECT answer, ts FROM reply_cache WHERE h=?", (h,)).fetchone()
-    if row and (time.time() - row[1]) < ttl:
-        return row[0]
-    return None
 
-def set_cached(db, prompt: str, answer: str):
-    if _skip_cache(prompt): return
-    if len(answer) < 10 or len(prompt) > 240: return
-    h = hashlib.sha256(prompt.strip().lower().encode()).hexdigest()
-    db.execute("INSERT OR REPLACE INTO reply_cache(h,answer,ts) VALUES(?,?,?)", (h, answer, time.time()))
-    db.commit()
+def get_cached(db: _KeryDBCompat, prompt: str, ttl: int = 86400) -> Optional[str]:
+    if _skip_cache(prompt):
+        return None
+    hit = db.cache_get(_cache_key(prompt))
+    return hit if isinstance(hit, str) else None
+
+
+def set_cached(db: _KeryDBCompat, prompt: str, answer: str) -> None:
+    if _skip_cache(prompt) or not answer:
+        return
+    db.cache_set(_cache_key(prompt), str(answer), ttl=86400)

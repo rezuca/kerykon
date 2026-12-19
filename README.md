@@ -199,3 +199,18 @@ Run `kerykon gateway` and open `http://127.0.0.1:18789/ui` for the Web Control U
 - **Multi-Agent Routing:** `@coder`, `@ops`, `@researcher`, `@a+@b`, and `@all` parallel fan-out.
 - **Channels:** Two-way Telegram, Discord (Gateway v10), Slack (Socket Mode), WhatsApp (Meta Cloud & QR bridge), Signal (`signal-cli`), macOS iMessage, and `ntfy.sh`.
 - **Skills, Models & Safety:** `kerykon skill add/import/search`, `kerykon migrate` (OpenClaw/Hermes), `kerykon model` switcher, `browse_page`, `/rollback` file undo, pairing mode, `bwrap` sandbox, and 24/7 `Dockerfile`.
+
+## What's New in v1.1.1
+
+- **KeryDB Storage** — Migrated from SQLite to KeryDB, a zero-dependency single-file encrypted embedded database with WAL crash recovery, BM25 vault search, and O(1) reply caching.
+- **Zero-Token Android Controls (Termux:API)** — Instant local shortcuts with no LLM tokens spent:
+  - `call <name|num>` & `calls` — Dial contacts/numbers and view recent call logs
+  - `sms` & `sms <name|num> <msg>` — Read latest inbox or send SMS directly
+  - `sms tr <lang>` & `callscript <lang> <goal>` — Translate SMS and generate natural call scripts
+  - `say <lang> <text>` & `listen` — Non-blocking multilingual TTS (Hindi, Bengali, English, Urdu, Tamil, Telugu, Spanish, French, Arabic, Japanese) and mic speech-to-text
+  - `morning` — 1-tap brief combining battery, recent calls, SMS, and unread Gmail
+  - `voice` — Hands-free mic loop (speak → reply → speaks back; say `stop` to exit)
+  - `battery`, `torch on|off`, `vol <0-15>`, `notify`, `buzz`, `clip`, and natural phrasing (`"who called me?"`, `"what's my battery?"`, `"read my texts"`)
+- **Live Gmail (IMAP/SMTP)** — Native read/send support in `SocialHub` using Python stdlib.
+- **Refreshed TUI** — Midnight Violet 3-tier chat cards (dark input → lighter reply → dark token meter), tighter spacing, and `v1.1.1` banner.
+- **113+ Skills** — Added 10 new skills covering phone automation, multilingual calling, morning briefs, KeryDB ops, voice notes, short video scripts, releases, and Hinglish/Banglish replies.

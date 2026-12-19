@@ -47,8 +47,8 @@ def grad_3d_title(rows, stops=GRAD):
                 elif L: sh = "║" if UL else "╗"
                 elif U: sh = "═" if UL else "╚"
                 elif UL: sh = "╝"
-                if sh:
-                    sc = tuple(int(v * 0.45) for v in c)
+                if False:
+                    sc = tuple(int(v * 0.32) for v in c)
                     line.append(f"{rgb(*sc)}{sh}")
                 else:
                     line.append(" ")
@@ -116,9 +116,14 @@ def render_banner(model, home, n_skills, n_tools, vault_count=0, mode="default",
     lc, mc, rc = rgb(*GRAD[0]), rgb(*GRAD[1]), rgb(*GRAD[2])
     print()
     pad_t = " " * max(0, (cols - 49) // 2)
-    for row in grad_3d_title(TITLE): print(f"{pad_t}{B}{row}{R}")
-    sub = "Rezuca · Personal AI Agent"
-    print(f"{' ' * max(0, (cols - len(sub)) // 2)}{D}{sub}{R}")
+    _hbg = ""
+    print(f"{_hbg}{' ' * cols}{R}")
+    for row in grad_3d_title(TITLE):
+        _rp = max(0, cols - len(pad_t) - _vis(row))
+        print(f"{_hbg}{pad_t}{B}{row.replace(R, R + _hbg)}{' ' * _rp}{R}")
+    sub = "Rezuca · Personal AI Agent · v1.1.1"
+    _sp = max(0, (cols - len(sub)) // 2)
+    print(f"{_hbg}{' ' * _sp}{D}{sub}{R}{_hbg}{' ' * max(0, cols - _sp - len(sub))}{R}")
     print(grad_text("╭" + "─" * w + "╮"))
     info = [
         f"{B}{grad_text('Kerykon')}{R}",
@@ -126,7 +131,7 @@ def render_banner(model, home, n_skills, n_tools, vault_count=0, mode="default",
         f"{mc}Model:{R}  {short_m}",
         f"{mc}Tools:{R}  {n_tools} {D}(pruned){R}",
         f"{mc}Skills:{R} {n_skills} {D}(cached){R}",
-        f"{mc}Vault:{R}  {vault_count} {D}(FTS5+WAL){R}",
+        f"{mc}Vault:{R}  {vault_count} {D}(KeryDB){R}",
         f"{mc}Mode:{R}   {mode}",
         f"{mc}Home:{R}   {short_home}",
         f"{rc}● ready{R} {D}· sid:{sid}{R}",
@@ -152,4 +157,9 @@ def render_banner(model, home, n_skills, n_tools, vault_count=0, mode="default",
 def render_status(tin, tout, elapsed, mode, vault_count=0):
     fill = max(1, min(10, int((tin + tout) / 500) + 1))
     bar = grad_text("█" * fill) + D + "░" * (10 - fill) + R
-    print(f"{D}[{bar}{D}] {tin}+{tout} tok · {elapsed:.1f}s · {mode} · vault:{vault_count}{R}\n")
+    import shutil as _sh
+    bg = "\033[48;2;20;18;38m"
+    raw = f"{D}[{bar}{D}] {tin}+{tout} tok · {elapsed:.1f}s · {mode} · vault:{vault_count}{R}"
+    _w = max(20, _sh.get_terminal_size((60, 24)).columns)
+    _pad = max(0, _w - _vis(raw) - 2)
+    print(f"{bg} {raw.replace(R, R + bg)}{' ' * _pad} {R}\n")

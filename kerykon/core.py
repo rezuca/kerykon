@@ -70,7 +70,7 @@ async def ask(prompt: str, mode: str = "default", client=None):
             msg = (data["choices"][0] if data.get("choices") else (_ for _ in ()).throw(RuntimeError(f"Empty model response: {str(data)[:200]}")))["message"]; tcalls = msg.get("tool_calls") or []
             if not tcalls:
                 ans = (msg.get("content") or "").strip()
-                DB.execute("INSERT INTO history(role,content,ts) VALUES('user',?,?),('assistant',?,?)", (prompt, time.time(), ans, time.time()))
+                DB.execute("INSERT INTO history(role,content,ts) VALUES('user',?,?)", (prompt, time.time())); DB.execute("INSERT INTO history(role,content,ts) VALUES('assistant',?,?)", (ans, time.time()))
                 DB.commit(); archive(DB, "chat", f"U: {prompt}\nA: {ans}", mode)
                 if simple and not trace: set_cached(DB, prompt, ans)
                 if len(trace) >= 2:
@@ -111,6 +111,12 @@ async def run_cli():
             while True:
                 try: q = await asyncio.to_thread(input, f"{B}{grad_text('kerykon>')}{R} ")
                 except (EOFError, KeyboardInterrupt): print(); break
+                if q.strip():
+                    import shutil as _sh, textwrap as _tw
+                    _w = max(20, _sh.get_terminal_size((60, 24)).columns)
+                    print("\033[1A\r\033[2K", end="")
+                    for _ln in (_tw.wrap(q.strip(), _w - 2) or [q.strip()]):
+                        print(f"\033[48;2;20;18;38m\033[38;2;245;245;247m {_ln.ljust(_w - 2)} \033[0m")
                 q = q.strip()
                 if not q: continue
                 if q.lower() in ("quit", "exit", "/exit", "/quit"): break
@@ -167,13 +173,53 @@ async def run_cli():
                     if m in PERSONALITIES: mode = m; print(f"Mode -> {mode}\n")
                     else: print("Modes:", ", ".join(PERSONALITIES), "\n")
                     continue
+                if q.lower() in ("voice", "/voice"):
+                    from kerykon.termux_tools import android_listen, android_speak
+                    import shutil as _shv, textwrap as _twv
+                    print("\033[48;2;20;18;38m\033[38;2;245;245;247m Voice mode ON — say stop to exit \033[0m")
+                    while True:
+                        _heard = await asyncio.to_thread(android_listen)
+                        if not _heard or "timed out" in _heard.lower() or _heard.lower().strip() in ("stop", "exit", "quit", "bye"):
+                            print("\033[48;2;20;18;38m\033[38;2;245;245;247m Voice mode OFF \033[0m\n"); break
+                        _vw = max(20, _shv.get_terminal_size((60, 24)).columns)
+                        print(f"\033[48;2;20;18;38m\033[38;2;245;245;247m {_heard.ljust(_vw - 2)} \033[0m")
+                        _vans, _vtin, _vtout, _vdt = await ask(_heard, mode, client)
+                        for _vr in _vans.strip().replace("\n\n", "\n").splitlines():
+                            for _vl in (_twv.wrap(_vr, _vw - 2) if _vr.strip() else [""]):
+                                print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_vl.ljust(_vw - 2)} \033[0m")
+                        render_status(_vtin, _vtout, _vdt, mode, vault_stats(DB, HOME)["total"])
+                        android_speak(_vans[:300])
+                    continue
+                from kerykon.termux_tools import handle_phone_cmd
+                _ph = handle_phone_cmd(q)
+                if _ph is not None:
+                    import shutil as _shp, textwrap as _twp
+                    _pw = max(20, _shp.get_terminal_size((60, 24)).columns)
+                    for _rl in _ph.splitlines():
+                        for _pl in (_twp.wrap(_rl, _pw - 2) if _rl.strip() else [""]):
+                            print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_pl.ljust(_pw - 2)} \033[0m")
+                    print()
+                    continue
                 if q == "/clear": DB.execute("DELETE FROM history"); DB.commit(); print("History cleared (Vault kept).\n"); continue
+                if q.lower().startswith(("sms tr ", "/sms tr ")):
+                    from kerykon.termux_tools import android_sms_read
+                    _lg = q.split()[-1]
+                    q = f"Translate these recent SMS messages into {_lg}, flag any urgent ones, and suggest a short reply:\n{android_sms_read(5)}"
+                if q.lower().startswith(("callscript ", "/callscript ")):
+                    _rest = q.split(None, 1)[1].strip().split(None, 1)
+                    _lg = _rest[0] if len(_rest) > 0 else "english"
+                    _goal = _rest[1] if len(_rest) > 1 else "polite greeting"
+                    q = f"Write a short, natural phone call script in {_lg} for: {_goal}. Include a crisp English translation right underneath."
                 if q == "/brief": q = "Check unread messages across platforms and give me a crisp priority brief."
                 elif q == "/triage": q = "Fetch unread messages, rank urgent ones, and queue polite reply drafts for approval."
                 try:
                     async with Spinner("thinking"):
                         ans, tin, tout, dt = await ask(q, mode, client)
-                    print(f"\n{ans}\n")
+                    import shutil as _sh2, textwrap as _tw2
+                    _ow = max(20, _sh2.get_terminal_size((60, 24)).columns)
+                    for _raw in ans.strip().replace("\n\n", "\n").splitlines():
+                        for _ol in (_tw2.wrap(_raw, _ow - 2) if _raw.strip() else [""]):
+                            print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_ol.ljust(_ow - 2)} \033[0m")
                     render_status(tin, tout, dt, mode, vault_stats(DB, HOME)["total"])
                 except Exception as e:
                     print(f"\n\033[38;2;255;85;110m✗ {_friendly_err(e)}{R}\n")
