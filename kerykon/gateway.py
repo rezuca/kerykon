@@ -201,6 +201,7 @@ CONTROL_UI_HTML = r"""<!doctype html>
     .composer-wrap { padding: 8px 12px max(14px, env(safe-area-inset-bottom)); }
     .msg-user { max-width: 88%; }
   }
+#composerInput::-webkit-search-cancel-button{display:none;}
 </style>
 </head>
 <body>
@@ -268,7 +269,7 @@ CONTROL_UI_HTML = r"""<!doctype html>
           <button class="popover-item" data-insert="/vault" type="button">Vault status <span>KeryDB</span></button>
         </div>
         <form class="composer" id="composerForm" autocomplete="off">
-          <input id="composerInput" type="text" placeholder="Message Kerykon..." aria-label="Message Kerykon" />
+          <input id="composerInput" type="search" name="k_msg" autocomplete="new-password" enterkeyhint="send" placeholder="Message Kerykon..." aria-label="Message Kerykon" />
           <div class="composer-bar">
             <div class="bar-group">
               <button class="icon-btn" id="quickPlusBtn" type="button" title="Quick commands"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
@@ -514,6 +515,8 @@ CONTROL_UI_HTML = r"""<!doctype html>
       await fetch('/approve', { method: 'POST', headers: hdr(), body: JSON.stringify({ id, action }) });
       toast(action === 'approve' ? 'Approved' : 'Rejected');
       refreshHealth();
+  window.addEventListener('offline', () => toast("You're offline"));
+  window.addEventListener('online', () => toast('Back online'));
     } catch (_) { toast('Request failed'); }
   }
 
@@ -612,6 +615,7 @@ CONTROL_UI_HTML = r"""<!doctype html>
           composerInput.value = 'Use skill ' + b.dataset.sk + ' for ';
           composerInput.focus();
           composerInput.dispatchEvent(new Event('input', {bubbles:true}));
+          if (typeof isMobile === 'function' && isMobile()) closeMobile();
           toast('Ready: ' + b.dataset.sk);
         }));
         document.getElementById('skSaveBtn').addEventListener('click', async () => {
@@ -721,10 +725,10 @@ CONTROL_UI_HTML = r"""<!doctype html>
         }
       }
       botMsg.pending = false;
-      if (!botMsg.t) botMsg.t = '(empty)';
+      if (!botMsg.t) botMsg.t = navigator.onLine ? 'No reply received — try again.' : "You're offline. Local phone commands (battery, open yt, call, sms) still work.";
     } catch (_) {
       botMsg.pending = false;
-      botMsg.t = 'Connection error — make sure the Kerykon gateway is running.';
+      botMsg.t = navigator.onLine ? 'Connection error — make sure the Kerykon gateway is running.' : "You're offline. Local phone commands (battery, open yt, call, sms) still work.";
     }
     state.busy = false;
     persistThreads(); renderChat(); refreshHealth();
@@ -807,10 +811,16 @@ CONTROL_UI_HTML = r"""<!doctype html>
 
 <script id="kerykonJarvisUI">
 (function(){
-  let liveVoice = false, recog = null, speaking = false, lastSpoken = '', aborts = 0, retryTimer = null;
+  let busyListen = false, autoSpeak = false, lastSpoken = '';
   const getInput = () => document.getElementById('composerInput');
   const getForm  = () => document.getElementById('composerForm');
   const getBtn   = () => document.getElementById('liveVoiceBtn');
+  const getHdr   = () => {
+    const tok = localStorage.getItem('k_tok') || '';
+    const h = {'Content-Type': 'application/json'};
+    if (tok) h['Authorization'] = 'Bearer ' + tok;
+    return h;
+  };
 
   function setStatus(txt, active){
     const b = getBtn();
@@ -820,22 +830,55 @@ CONTROL_UI_HTML = r"""<!doctype html>
     b.style.color = active ? '#fff' : '#d4d4d8';
   }
 
-  function setHint(msg){
+  function showMsg(msg){
     const inp = getInput();
     if (inp) inp.placeholder = msg;
   }
 
-  function stopAll(hint){
-    liveVoice = false;
-    aborts = 0;
-    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
-    if (recog) { try { recog.abort(); } catch(_){} recog = null; }
-    if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch(_){}
-    setStatus('Voice', false);
-    setHint(hint || 'Message Kerykon...');
+  async function nativeListen(autoSend){
+    if (busyListen) return;
+    busyListen = true;
+    setStatus('Listening', true);
+    showMsg('Speak in Android prompt...');
+    try {
+      const r = await fetch('/listen', {method: 'POST', headers: getHdr(), body: '{}'});
+      const j = await r.json();
+      const txt = (j.text || '').trim();
+      if (!txt || /^error|^no speech|^termux-/i.test(txt)) {
+        showMsg(txt || 'Nothing heard — tap Voice again');
+        setStatus(autoSpeak ? 'Talk ON' : 'Voice', autoSpeak);
+      } else {
+        const inp = getInput();
+        if (inp) {
+          inp.value = txt;
+          inp.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        showMsg('Message Kerykon...');
+        if (autoSend) {
+          autoSpeak = true;
+          const form = getForm();
+          if (form) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', {cancelable:true, bubbles:true}));
+          setStatus('Speaking', true);
+        } else {
+          setStatus('Voice', false);
+        }
+      }
+    } catch (_) {
+      showMsg('Mic unavailable — check Termux:API');
+      setStatus('Voice', false);
+    }
+    busyListen = false;
   }
 
-  function mountVoiceBtn(){
+  async function nativeSpeak(text){
+    const clean = (text || '').replace(/Copy|Speak/g, '').trim();
+    if (!clean) return;
+    try {
+      await fetch('/speak', {method: 'POST', headers: getHdr(), body: JSON.stringify({text: clean.slice(0, 500)})});
+    } catch (_) {}
+  }
+
+  function mountVoice(){
     if (getBtn()) return;
     const btn = document.createElement('button');
     btn.id = 'liveVoiceBtn';
@@ -843,125 +886,48 @@ CONTROL_UI_HTML = r"""<!doctype html>
     btn.textContent = 'Voice';
     btn.style.cssText = 'background:transparent;color:#d4d4d8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:6px;white-space:nowrap;';
     const mic = document.getElementById('micBtn');
-    if (mic && mic.parentElement) mic.parentElement.insertBefore(btn, mic);
-    btn.onclick = () => {
-      if (liveVoice) return stopAll();
-      liveVoice = true;
-      aborts = 0;
-      setStatus('Listening', true);
-      startListen();
-    };
+    if (mic && mic.parentElement) {
+      mic.parentElement.insertBefore(btn, mic);
+      // Override Chrome Web Speech mic with native Android termux-speech-to-text
+      mic.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        nativeListen(false);
+      }, true);
+    }
+    btn.onclick = () => nativeListen(true);
   }
 
-  function startListen(){
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) return stopAll('Speech API unavailable');
-    if (!liveVoice || speaking) return;
-    if (recog) { try { recog.abort(); } catch(_){} recog = null; }
-
-    recog = new SR();
-    recog.lang = 'en-IN';
-    recog.interimResults = true;
-    recog.continuous = false;
-    let finalTxt = '';
-    let gotErr = '';
-
-    recog.onresult = (e) => {
-      aborts = 0;
-      let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const chunk = e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalTxt += chunk;
-        else interim += chunk;
-      }
-      const inp = getInput();
-      if (inp) {
-        inp.value = (finalTxt + interim).trim();
-        inp.dispatchEvent(new Event('input', {bubbles:true}));
-      }
-    };
-
-    recog.onerror = (e) => {
-      gotErr = (e && e.error) ? e.error : 'unknown';
-      if (gotErr === 'not-allowed' || gotErr === 'service-not-allowed' || gotErr === 'audio-capture') {
-        stopAll('Mic blocked: ' + gotErr);
-      } else if (gotErr === 'aborted') {
-        aborts += 1;
-        if (aborts >= 2) stopAll('Tap Voice to speak');
-      }
-    };
-
-    recog.onend = () => {
-      recog = null;
-      const inp = getInput();
-      const txt = (finalTxt || (inp ? inp.value : '')).trim();
-      finalTxt = '';
-      if (txt && liveVoice) {
-        if (inp) inp.value = txt;
-        const form = getForm();
-        if (form) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', {cancelable:true, bubbles:true}));
-        setStatus('Thinking', true);
-        setHint('Message Kerykon...');
-        return;
-      }
-      if (!liveVoice || speaking) return;
-      if (gotErr === 'aborted' && aborts >= 2) return;
-      retryTimer = setTimeout(startListen, 1200);
-    };
-
-    try { recog.start(); setHint('Listening...'); }
-    catch(_) { stopAll('Tap Voice to speak'); }
-  }
-
-  function enhanceReplies(){
+  function watchReplies(){
     const bots = document.querySelectorAll('.msg-bot');
-    bots.forEach(el => {
-      if (el.dataset.jChips) return;
-      const t = (el.textContent || '').trim();
-      const m = t.match(/\b(?:call|calling|sms|text|message)\s+([A-Za-z]+)/i);
-      if (m) {
-        el.dataset.jChips = '1';
-        const who = m[1];
-        const bar = document.createElement('div');
-        bar.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
-        [['Call ' + who, 'call ' + who], ['SMS ' + who, 'sms ' + who + ' ']].forEach(([lbl, val]) => {
-          const c = document.createElement('button');
-          c.type = 'button';
-          c.textContent = lbl;
-          c.style.cssText = 'background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;';
-          c.onclick = () => {
-            const inp = getInput();
-            if (!inp) return;
-            inp.value = val;
-            inp.focus();
-            inp.dispatchEvent(new Event('input', {bubbles:true}));
-          };
-          bar.appendChild(c);
-        });
-        el.appendChild(bar);
+    // Upgrade inline "Speak" buttons to native Android TTS
+    document.querySelectorAll('button').forEach(b => {
+      if (b.dataset.nSpeak) return;
+      if (b.textContent.trim() === 'Speak') {
+        b.dataset.nSpeak = '1';
+        b.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const box = b.closest('.msg-bot');
+          if (box) nativeSpeak(box.textContent);
+        }, true);
       }
     });
 
-    if (liveVoice && bots.length && window.speechSynthesis) {
+    if (autoSpeak && bots.length) {
       const last = bots[bots.length - 1];
       const txt = (last.textContent || '').replace(/Copy|Speak/g, '').trim();
       if (txt && txt.length > 2 && txt !== lastSpoken && !txt.includes('...')) {
         lastSpoken = txt;
-        speaking = true;
-        setStatus('Speaking', true);
-        const u = new SpeechSynthesisUtterance(txt.slice(0, 320));
-        u.lang = 'en-IN';
-        u.onend = u.onerror = () => {
-          speaking = false;
-          if (liveVoice) { setStatus('Listening', true); retryTimer = setTimeout(startListen, 900); }
-        };
-        try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(_) { speaking = false; }
+        autoSpeak = false;
+        setStatus('Voice', false);
+        nativeSpeak(txt);
       }
     }
   }
 
-  setTimeout(() => { mountVoiceBtn(); enhanceReplies(); }, 400);
-  new MutationObserver(enhanceReplies).observe(document.body, {childList:true, subtree:true});
+  setTimeout(() => { mountVoice(); watchReplies(); }, 400);
+  new MutationObserver(watchReplies).observe(document.body, {childList:true, subtree:true});
 })();
 </script>
 </html>"""
@@ -1216,6 +1182,24 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
                 _http_reply(writer, 400, json.dumps({"error": "Provide id and action (approve|reject)"}))
             else:
                 _http_reply(writer, 200, json.dumps(_update_draft(did, action)))
+        elif method == "POST" and path == "/listen":
+            try:
+                import subprocess, shutil
+                _bin = shutil.which("termux-speech-to-text") or "/data/data/com.termux/files/usr/bin/termux-speech-to-text"
+                _r = subprocess.run([_bin], capture_output=True, text=True, timeout=25)
+                _txt = (_r.stdout or "").strip()
+                _http_reply(writer, 200, json.dumps({"text": _txt, "rc": _r.returncode, "err": (_r.stderr or "").strip()[:200]}))
+            except Exception as _e:
+                _http_reply(writer, 200, json.dumps({"text": "", "rc": -1, "err": str(_e)}))
+        elif method == "POST" and path == "/speak":
+            try:
+                from .termux_tools import android_speak
+                _d = json.loads(body or "{}")
+                _t = str(_d.get("text", "")).strip()[:600]
+                _res = android_speak(_t) if _t else ""
+                _http_reply(writer, 200, json.dumps({"ok": True, "result": _res}))
+            except Exception as _e:
+                _http_reply(writer, 200, json.dumps({"ok": False, "error": str(_e)}))
         elif method == "POST" and path == "/stream":
             data = json.loads(body or "{}")
             prompt = (data.get("prompt") or "").strip()
@@ -1223,7 +1207,7 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
                 from .jarvis import jarvis_route
                 _jres = jarvis_route(prompt)
                 if _jres is not None:
-                    _sse = f"data: {json.dumps({'delta': _jres, 'meta': 'jarvis'})}\n\n"
+                    _sse = f"data: {json.dumps({'delta': _jres, 'meta': 'local'})}\n\n"
                     _http_reply(writer, 200, _sse, "text/event-stream")
                     return
             except Exception:
