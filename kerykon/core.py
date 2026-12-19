@@ -213,6 +213,21 @@ async def run_cli():
                         except Exception as _me:
                             print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m Gmail send failed: {_me} \033[0m")
                     continue
+                if q.lower().strip() in ("send", "send now", "send it", "just send", "send email", "yes send", "send it now"):
+                    _to = globals().get("_LAST_EMAIL_TO")
+                    _body = globals().get("_LAST_DRAFT")
+                    if not _to or not _body:
+                        print("\033[48;2;34;30;58m\033[38;2;245;245;247m No recent email draft/recipient found. Try: mail <to@email.com> <msg> \033[0m")
+                    else:
+                        from kerykon.social import _send_gmail_sync
+                        try:
+                            async with Spinner(f"sending to {_to}"):
+                                _sres = await asyncio.to_thread(_send_gmail_sync, _to, _body)
+                            print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_sres} \033[0m")
+                            globals()["_LAST_DRAFT"] = None
+                        except Exception as _se:
+                            print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m Gmail send failed: {_se} \033[0m")
+                    continue
                 if q == "/clear": DB.execute("DELETE FROM history"); DB.commit(); print("History cleared (Vault kept).\n"); continue
                 if q.lower().startswith(("sms tr ", "/sms tr ")):
                     from kerykon.termux_tools import android_sms_read
@@ -254,6 +269,12 @@ async def run_cli():
                 try:
                     async with Spinner("thinking"):
                         ans, tin, tout, dt = await ask(q, mode, client)
+                        import re as _re_em
+                        _found = _re_em.findall(r"[\w.+-]+@[\w-]+\.[\w.-]+", q + " " + ans)
+                        if _found:
+                            globals()["_LAST_EMAIL_TO"] = _found[-1]
+                        if len(ans.strip()) > 30 and any(w in (q + " " + ans).lower() for w in ("email", "mail", "subject:", "dear ", "best regards", "best,")):
+                            globals()["_LAST_DRAFT"] = ans.strip()
                         if globals().get("_EMAIL_PENDING"):
                             import time as _t_em2; globals()["_EMAIL_CACHE"] = (_t_em2.time(), ans); globals()["_EMAIL_PENDING"] = False
                     import shutil as _sh2, textwrap as _tw2
