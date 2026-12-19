@@ -189,7 +189,7 @@ CONTROL_UI_HTML = r"""<!doctype html>
     .shell, .shell.hide-left { grid-template-columns: 52px 210px minmax(0, 1fr) 310px; }
     .shell.hide-right { grid-template-columns: 52px 210px minmax(0, 1fr) 0px; }
   }
-  @media (max-width: 820px) {
+  @media (max-width: 1024px) {
     .shell, .shell.hide-left, .shell.hide-right, .shell.hide-left.hide-right { grid-template-columns: 1fr; }
     .rail { display: none; }
     .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: 268px; z-index: 40; transform: translateX(-100%); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
@@ -202,6 +202,18 @@ CONTROL_UI_HTML = r"""<!doctype html>
     .msg-user { max-width: 88%; }
   }
 #composerInput::-webkit-search-cancel-button{display:none;}
+
+/* Keep send button cleanly inside composer on phone & landscape 3-pane */
+.composer { overflow: hidden; }
+.composer-tools, .composer-right { min-width: 0; gap: 4px !important; }
+@media (max-width: 900px) {
+  .live-label, .composer-status { display: none !important; }
+  #liveVoiceBtn { padding: 3px 8px !important; font-size: 10.5px !important; margin-right: 2px !important; }
+}
+
+
+#composerForm .live-label { display: none !important; }
+#composerForm { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -358,7 +370,7 @@ CONTROL_UI_HTML = r"""<!doctype html>
   const quickPopover = document.getElementById('quickPopover');
   const micBtn = document.getElementById('micBtn');
   const toastEl = document.getElementById('toast');
-  const isMobile = () => window.matchMedia('(max-width: 820px)').matches;
+  const isMobile = () => window.matchMedia('(max-width: 1024px)').matches;
 
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const fmtKb = kb => Number.isFinite(Number(kb)) ? `${Number(kb).toFixed(1)} KB` : 'KeryDB';
@@ -426,13 +438,20 @@ CONTROL_UI_HTML = r"""<!doctype html>
     try { document.execCommand('copy'); toast('Copied'); } catch (_) {}
     document.body.removeChild(ta);
   }
-  function speakText(txt) {
-    if (!('speechSynthesis' in window)) return toast('TTS unavailable');
+  async function speakText(txt) {
+    const clean = (txt || '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    toast('Speaking…');
     try {
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(new SpeechSynthesisUtterance(txt));
-      toast('Speaking…');
-    } catch (_) {}
+      const r = await fetch('/speak', {
+        method: 'POST',
+        headers: hdr(),
+        body: JSON.stringify({ text: clean.slice(0, 500) })
+      });
+      if (!r.ok) toast('Speak error ' + r.status);
+    } catch (_) {
+      toast('Speak failed');
+    }
   }
 
   async function refreshHealth() {
@@ -732,6 +751,9 @@ CONTROL_UI_HTML = r"""<!doctype html>
     }
     state.busy = false;
     persistThreads(); renderChat(); refreshHealth();
+    if (window.__kAutoSpeak && botMsg.t && !botMsg.t.startsWith('Connection error') && !botMsg.t.startsWith("You're offline")) {
+      window.__kSpeak(botMsg.t);
+    }
   }
 
   composerInput.addEventListener('input', () => composerForm.classList.toggle('has-text', composerInput.value.trim().length > 0));
@@ -811,123 +833,86 @@ CONTROL_UI_HTML = r"""<!doctype html>
 
 <script id="kerykonJarvisUI">
 (function(){
-  let busyListen = false, autoSpeak = false, lastSpoken = '';
+  window.__kAutoSpeak = false;
   const getInput = () => document.getElementById('composerInput');
-  const getForm  = () => document.getElementById('composerForm');
-  const getBtn   = () => document.getElementById('liveVoiceBtn');
+  const getVBtn  = () => document.getElementById('liveVoiceBtn');
+  const getSBtn  = () => document.getElementById('autoSpeakBtn');
   const getHdr   = () => {
     const tok = localStorage.getItem('k_tok') || '';
     const h = {'Content-Type': 'application/json'};
     if (tok) h['Authorization'] = 'Bearer ' + tok;
     return h;
   };
+  const showToast = (m) => {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = m; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  };
+  const setPill = (el, txt, on) => {
+    if (!el) return;
+    el.textContent = txt;
+    el.style.borderColor = on ? '#e62243' : 'rgba(255,255,255,.18)';
+    el.style.color = on ? '#fff' : '#d4d4d8';
+  };
 
-  function setStatus(txt, active){
-    const b = getBtn();
-    if (!b) return;
-    b.textContent = txt;
-    b.style.borderColor = active ? '#e62243' : 'rgba(255,255,255,.18)';
-    b.style.color = active ? '#fff' : '#d4d4d8';
-  }
+  window.__kSpeak = async function(text){
+    const clean = (text || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    setPill(getSBtn(), 'Speaking', true);
+    try {
+      const r = await fetch('/speak', {method: 'POST', headers: getHdr(), body: JSON.stringify({text: clean.slice(0, 500)})});
+      if (!r.ok) showToast('Speak HTTP ' + r.status);
+    } catch (_) { showToast('Speak failed'); }
+    setPill(getSBtn(), window.__kAutoSpeak ? 'Speak ON' : 'Speak', window.__kAutoSpeak);
+  };
 
-  function showMsg(msg){
-    const inp = getInput();
-    if (inp) inp.placeholder = msg;
-  }
-
-  async function nativeListen(autoSend){
-    if (busyListen) return;
-    busyListen = true;
-    setStatus('Listening', true);
-    showMsg('Speak in Android prompt...');
+  async function nativeListen(){
+    setPill(getVBtn(), 'Listening', true);
     try {
       const r = await fetch('/listen', {method: 'POST', headers: getHdr(), body: '{}'});
       const j = await r.json();
       const txt = (j.text || '').trim();
-      if (!txt || /^error|^no speech|^termux-/i.test(txt)) {
-        showMsg(txt || 'Nothing heard — tap Voice again');
-        setStatus(autoSpeak ? 'Talk ON' : 'Voice', autoSpeak);
-      } else {
+      if (!txt) showToast(j.err ? ('Mic err: ' + j.err) : 'Nothing heard');
+      else {
         const inp = getInput();
-        if (inp) {
-          inp.value = txt;
-          inp.dispatchEvent(new Event('input', {bubbles:true}));
-        }
-        showMsg('Message Kerykon...');
-        if (autoSend) {
-          autoSpeak = true;
-          const form = getForm();
-          if (form) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', {cancelable:true, bubbles:true}));
-          setStatus('Speaking', true);
-        } else {
-          setStatus('Voice', false);
-        }
+        if (inp) { inp.value = txt; inp.focus(); inp.dispatchEvent(new Event('input', {bubbles:true})); }
       }
-    } catch (_) {
-      showMsg('Mic unavailable — check Termux:API');
-      setStatus('Voice', false);
-    }
-    busyListen = false;
+    } catch (_) { showToast('Mic failed'); }
+    setPill(getVBtn(), 'Voice', false);
   }
 
-  async function nativeSpeak(text){
-    const clean = (text || '').replace(/Copy|Speak/g, '').trim();
-    if (!clean) return;
-    try {
-      await fetch('/speak', {method: 'POST', headers: getHdr(), body: JSON.stringify({text: clean.slice(0, 500)})});
-    } catch (_) {}
-  }
-
-  function mountVoice(){
-    if (getBtn()) return;
-    const btn = document.createElement('button');
-    btn.id = 'liveVoiceBtn';
-    btn.type = 'button';
-    btn.textContent = 'Voice';
-    btn.style.cssText = 'background:transparent;color:#d4d4d8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:6px;white-space:nowrap;';
+  function mount(){
     const mic = document.getElementById('micBtn');
-    if (mic && mic.parentElement) {
-      mic.parentElement.insertBefore(btn, mic);
-      // Override Chrome Web Speech mic with native Android termux-speech-to-text
-      mic.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        nativeListen(false);
-      }, true);
+    if (!mic || !mic.parentElement) return;
+
+    if (!getVBtn()) {
+      const v = document.createElement('button');
+      v.id = 'liveVoiceBtn'; v.type = 'button'; v.textContent = 'Voice';
+      v.style.cssText = 'background:transparent;color:#d4d4d8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;font-size:11px;cursor:pointer;margin-right:4px;white-space:nowrap;flex-shrink:0;';
+      v.onclick = nativeListen;
+      mic.parentElement.insertBefore(v, mic);
+      mic.addEventListener('click', (e) => { e.preventDefault(); e.stopImmediatePropagation(); nativeListen(); }, true);
     }
-    btn.onclick = () => nativeListen(true);
   }
 
-  function watchReplies(){
-    const bots = document.querySelectorAll('.msg-bot');
-    // Upgrade inline "Speak" buttons to native Android TTS
-    document.querySelectorAll('button').forEach(b => {
+  function hookFootSpeak(){
+    document.querySelectorAll('[data-speak]').forEach(b => {
       if (b.dataset.nSpeak) return;
-      if (b.textContent.trim() === 'Speak') {
-        b.dataset.nSpeak = '1';
-        b.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          const box = b.closest('.msg-bot');
-          if (box) nativeSpeak(box.textContent);
-        }, true);
-      }
+      b.dataset.nSpeak = '1';
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopImmediatePropagation();
+        const body = b.closest('.bot-body');
+        if (!body) return;
+        const c = body.cloneNode(true);
+        c.querySelectorAll('.bot-foot, button').forEach(n => n.remove());
+        window.__kSpeak(c.textContent);
+      }, true);
     });
-
-    if (autoSpeak && bots.length) {
-      const last = bots[bots.length - 1];
-      const txt = (last.textContent || '').replace(/Copy|Speak/g, '').trim();
-      if (txt && txt.length > 2 && txt !== lastSpoken && !txt.includes('...')) {
-        lastSpoken = txt;
-        autoSpeak = false;
-        setStatus('Voice', false);
-        nativeSpeak(txt);
-      }
-    }
   }
 
-  setTimeout(() => { mountVoice(); watchReplies(); }, 400);
-  new MutationObserver(watchReplies).observe(document.body, {childList:true, subtree:true});
+  setTimeout(() => { mount(); document.querySelectorAll('#composerForm span, #composerForm div').forEach(el => { if (el.children.length === 0 && el.textContent.trim() === 'live') el.classList.add('live-label'); }); }, 300);
+  // speakText() handles all Speak buttons directly
 })();
 </script>
 </html>"""

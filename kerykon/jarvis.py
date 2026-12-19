@@ -1,6 +1,6 @@
 from __future__ import annotations
 import re
-from .termux_tools import android_battery, android_notify, handle_phone_cmd
+from .termux_tools import android_battery, android_notify, android_sms_read, handle_phone_cmd
 
 _SPLIT_RE = re.compile(r"\s*(?:\bthen\b|\band\b|;|\n)\s*", re.IGNORECASE)
 
@@ -105,6 +105,9 @@ def jarvis_route(prompt: str) -> str | None:
         return None
 
     low = q.lower()
+    if re.search(r"\b(read|show|check)\b.*\bsms\b", low):
+        return android_sms_read(8)
+
     if low in ("jarvis status", "system status", "proactive check"):
         batt = android_battery() or "Battery unavailable"
         alerts = run_proactive_check()
