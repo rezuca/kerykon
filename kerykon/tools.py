@@ -74,7 +74,7 @@ def pick_tools(prompt: str):
     keep = {"remember_fact", "recall_vault", "read_skill"}
     if any(w in p for w in ("forget", "delete fact", "list fact", "export vault")): keep |= {"forget_fact", "list_facts", "export_vault"}
     if any(w in p for w in ("person", "client", "project", "contact", "profile")): keep.add("save_entity")
-    if any(w in p for w in ("delegate", "research", "compare", "analyze", "summarize", "subagent", "plan")): keep.add("delegate_task", "parallel_tasks")
+    if any(w in p for w in ("delegate", "research", "compare", "analyze", "summarize", "summarise", "subagent", "plan")): keep.update(("delegate_task", "parallel_tasks"))
     if any(w in p for w in ("inbox", "unread", "brief", "triage", "reply", "whatsapp", "telegram", "draft")): keep |= {"fetch_unread", "queue_reply", "list_drafts"}
     if any(w in p for w in ("file", "code", "edit", "read", "write", "patch", "folder", "dir", "search", "csv", "line", "delete", ".py", ".md", "save", "create", "summary", "note", ".txt", ".json", ".html", ".log", "~/")):
         keep |= {"read_file", "write_file", "append_file", "patch_file", "list_dir", "search_files", "file_info", "count_lines", "csv_summary", "delete_file"}

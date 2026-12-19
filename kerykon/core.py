@@ -210,7 +210,7 @@ async def run_cli():
                     _lg = _rest[0] if len(_rest) > 0 else "english"
                     _goal = _rest[1] if len(_rest) > 1 else "polite greeting"
                     q = f"Write a short, natural phone call script in {_lg} for: {_goal}. Include a crisp English translation right underneath."
-                if any(k in q.lower() for k in ("summarise my gmail", "summarize my gmail", "check my gmail", "read my gmail", "summarise gmail", "summarize gmail", "my emails", "unread emails", "check my emails")):
+                if any(k in q.lower() for k in ("summarise my gmail", "summarize my gmail", "check my gmail", "read my gmail", "summarise gmail", "summarize gmail", "my emails", "unread emails", "check my emails", "summarise my emails", "summarize my emails")):
                     try:
                         from kerykon.social import _fetch_gmail_unread_sync
                         _em = await asyncio.to_thread(_fetch_gmail_unread_sync, 8)
