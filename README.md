@@ -4,7 +4,7 @@
 
 <p align="center">
   <img src="assets/tui-v1-1-1.png" width="46%" alt="Kerykon v1.1.1 Termux TUI" />
-  <img src="assets/web-ui.png" width="26%" alt="Kerykon Black/White/Red Web UI" />
+  <img src="assets/web-ui.png" width="46%" alt="Kerykon Black/White/Red Web UI" />
 </p>
 
 ```bash
