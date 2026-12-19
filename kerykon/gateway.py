@@ -994,6 +994,25 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         elif method == "POST" and path == "/stream":
             data = json.loads(body or "{}")
             prompt = (data.get("prompt") or "").strip()
+            _phone_reply = None
+            try:
+                from .termux_tools import handle_phone_cmd
+                _phone_reply = handle_phone_cmd(prompt)
+            except Exception:
+                _phone_reply = None
+            if _phone_reply is not None:
+                sse = (
+                    f"data: {json.dumps({'delta': _phone_reply, 'meta': '0 tok · Termux:API'})}\n\n"
+                ).encode("utf-8")
+                hdr_bytes = (
+                    "HTTP/1.1 200 OK\r\n"
+                    "Content-Type: text/event-stream\r\n"
+                    "Cache-Control: no-cache\r\n"
+                    "Connection: close\r\n\r\n"
+                ).encode("utf-8")
+                writer.write(hdr_bytes + sse)
+                await writer.drain()
+                return
             ag = str(data.get("agent", "")).strip()
             if not prompt:
                 _http_reply(writer, 400, json.dumps({"error": "Missing prompt"}))
