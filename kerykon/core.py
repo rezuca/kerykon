@@ -210,6 +210,17 @@ async def run_cli():
                     _lg = _rest[0] if len(_rest) > 0 else "english"
                     _goal = _rest[1] if len(_rest) > 1 else "polite greeting"
                     q = f"Write a short, natural phone call script in {_lg} for: {_goal}. Include a crisp English translation right underneath."
+                if any(k in q.lower() for k in ("summarise my gmail", "summarize my gmail", "check my gmail", "read my gmail", "summarise gmail", "summarize gmail", "my emails", "unread emails", "check my emails")):
+                    try:
+                        from kerykon.social import _fetch_gmail_unread_sync
+                        _em = await asyncio.to_thread(_fetch_gmail_unread_sync, 8)
+                        if _em:
+                            _etxt = "\n".join(f"- From: {e.get('sender', e.get('from', '?'))} | Subject: {e.get('subject', '?')} | {str(e.get('snippet', e.get('body', '')))[:180]}" for e in _em)
+                            q = f"Summarize these unread Gmail emails concisely by priority and note any that need a reply:\n{_etxt}"
+                        else:
+                            q = "Tell the user their Gmail inbox currently has 0 unread emails."
+                    except Exception as _ge:
+                        q = f"Tell the user Gmail fetch failed with: {_ge}"
                 if q == "/brief": q = "Check unread messages across platforms and give me a crisp priority brief."
                 elif q == "/triage": q = "Fetch unread messages, rank urgent ones, and queue polite reply drafts for approval."
                 try:

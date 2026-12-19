@@ -158,11 +158,9 @@ def android_morning() -> str:
     parts.append(android_call_log(3))
     parts.append(android_sms_read(4))
     try:
-        from kerykon.social import SocialHub
-        hub = SocialHub()
-        if hasattr(hub, "_fetch_gmail_unread_sync"):
-            emails = hub._fetch_gmail_unread_sync(limit=4)
-            if emails:
+        from kerykon.social import _fetch_gmail_unread_sync
+        emails = _fetch_gmail_unread_sync(limit=4)
+        if emails:
                 parts.append(f"Unread Gmail ({len(emails)}):")
                 for e in emails[:4]:
                     if isinstance(e, dict):

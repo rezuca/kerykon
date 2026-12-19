@@ -28,7 +28,7 @@ PERSONALITIES = {
 
 _SKIP_CACHE_RE = re.compile(
     r"\b(email|emails|gmail|inbox|unread|mail|today|now|latest|current|live|"
-    r"weather|time|date|news|price|send|reply|delete|remove|run|exec|git|status)\b",
+    r"weather|time|date|news|price|send|reply|delete|remove|run|exec|git|status|my|me|mine|usual|favorite|favourite|remember|recall|order|call|sms|text)\b",
     re.I,
 )
 
@@ -472,11 +472,25 @@ def _skip_cache(prompt: str) -> bool:
 def get_cached(db: _KeryDBCompat, prompt: str, ttl: int = 86400) -> Optional[str]:
     if _skip_cache(prompt):
         return None
-    hit = db.cache_get(_cache_key(prompt))
-    return hit if isinstance(hit, str) else None
+    if hasattr(db, "cache_get"):
+        hit = db.cache_get(_cache_key(prompt))
+        return hit if isinstance(hit, str) else None
+    try:
+        row = db.execute("SELECT answer, ts FROM reply_cache_compat WHERE k=?", (_cache_key(prompt),)).fetchone()
+        return row[0] if row and (time.time() - row[1]) < ttl else None
+    except Exception:
+        return None
 
 
 def set_cached(db: _KeryDBCompat, prompt: str, answer: str) -> None:
     if _skip_cache(prompt) or not answer:
         return
-    db.cache_set(_cache_key(prompt), str(answer), ttl=86400)
+    if hasattr(db, "cache_set"):
+        db.cache_set(_cache_key(prompt), str(answer), ttl=86400)
+        return
+    try:
+        db.execute("CREATE TABLE IF NOT EXISTS reply_cache_compat(k TEXT PRIMARY KEY, answer TEXT, ts REAL)")
+        db.execute("INSERT OR REPLACE INTO reply_cache_compat(k, answer, ts) VALUES(?, ?, ?)", (_cache_key(prompt), str(answer), time.time()))
+        db.commit()
+    except Exception:
+        pass
