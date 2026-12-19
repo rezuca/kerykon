@@ -5,7 +5,7 @@ curl -sSL [https://raw.githubusercontent.com/rezuca/kerykon/main/install.sh](htt
 ```
 
 
-**Kerykon** is a 1-dependency (`httpx`) mobile-first Python CLI personal AI agent for Termux, Linux, macOS, and Windows. It includes **multi-model `20b`/`120b` smart routing** (with `429` auto-fallback and `gpt-oss-20b` auto-compaction), **self-writing skills (`auto_learn_skill` -> `auto_*.md`)** alongside 102+ lazy-loaded `SKILLS.md` skills, a **stdio MCP server (`kerykon mcp`)** for Claude Code & Codex, **`run_sandbox` / `/rollback` / `/heal`** guardrails, and **Telegram / WhatsApp** bot automation backed by a local SQLite `WAL + FTS5` vault.
+**Kerykon** is a 1-dependency (`httpx`) mobile-first Python CLI personal AI agent for Termux, Linux, macOS, and Windows. It includes **multi-model `20b`/`120b` smart routing** (with `429` auto-fallback and `gpt-oss-20b` auto-compaction), **self-writing skills (`auto_learn_skill` -> `auto_*.md`)** alongside 113+ lazy-loaded `SKILLS.md` skills, a **stdio MCP server (`kerykon mcp`)** for Claude Code & Codex, **`run_sandbox` / `/rollback` / `/heal`** guardrails, and **Telegram / WhatsApp** bot automation, live **Gmail IMAP/SMTP**, and 0-token **Termux:API** phone/SMS/voice controls backed by a local encrypted **KeryDB** vault.
 
 <div align="center">
 
@@ -29,7 +29,7 @@ curl -sSL [https://raw.githubusercontent.com/rezuca/kerykon/main/install.sh](htt
 
 **Kerykon** is an ultra-lightweight, mobile-first autonomous AI agent built by [Rezuca](https://github.com/rezuca) to bring Hermes-class memory, skills, subagents, and automation to **Android (Termux), Linux, macOS, Windows, and any \$5 VPS** — powered by just **one required dependency (`httpx`)**.
 
-Unlike heavy desktop frameworks that choke on mobile or burn through API credits, Kerykon starts instantaneously, remembers your projects and conversations across sessions in a deduplicated **SQLite WAL + FTS5** vault, and keeps token bills low over long runs through dynamic tool pruning, lazy skill loading, and automatic history compaction.
+Unlike heavy desktop frameworks that choke on mobile or burn through API credits, Kerykon starts instantaneously, remembers your projects and conversations across sessions in a deduplicated **encrypted KeryDB** vault, and keeps token bills low over long runs through dynamic tool pruning, lazy skill loading, and automatic history compaction.
 
 Use any OpenAI-compatible backend — **Groq** (default), OpenRouter, local `llama.cpp` (`127.0.0.1:8080`), or custom endpoints — with automatic `429` rate-limit fallback and zero vendor lock-in.
 
@@ -50,7 +50,7 @@ Use any OpenAI-compatible backend — **Groq** (default), OpenRouter, local `lla
 |---|---|
 | **A real terminal interface** | 24-bit RGB gradient TUI with custom 3D beveled header, Braille spinner, live token meter, and zero-wrap mobile layout. |
 | **Lives where you do** | Run interactively in Termux/SSH, control 24/7 via **Telegram Bot** (`kerykon bot`), or bridge **WhatsApp** via webhook. |
-| **A closed memory loop** | Multi-tier vault (`SOUL.md`, `USER.md`, `MEMORY.md`) + deduplicated **SQLite WAL + FTS5** BM25 search for facts, entities, and full chat archives. |
+| **A closed memory loop** | Multi-tier vault (`SOUL.md`, `USER.md`, `MEMORY.md`) + deduplicated **encrypted KeryDB** BM25 search for facts, entities, and full chat archives. |
 | **100+ cached skills** | 102+ built-in Markdown skills with an in-memory index that injects only the top 8 matched skills per turn. |
 | **Delegates & parallelizes** | Spawn fast worker subagents (`/delegate`) on cheaper models (`gpt-oss-20b`) and run unattended background routines (`/routines`). |
 | **Token-smart by design** | Dynamic tool pruning (sends only 3–6 needed tools/turn), auto-compaction of old turns, and zero-token local slash commands. |
