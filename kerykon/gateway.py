@@ -547,22 +547,73 @@ CONTROL_UI_HTML = r"""<!doctype html>
       try {
         const r = await fetch('/skills', { headers: hdr() });
         const list = r.ok ? ((await r.json()).skills || []) : [];
+        const cats = [
+          ['Phone & Automation', /phone|call|sms|termux|telegram|whatsapp|voice|morning|order|automation|power/i],
+          ['Inbox & Comms', /email|inbox|reply|tone|message|newsletter|spam|triage|meeting|negotiation/i],
+          ['Dev & Ops', /python|sql|regex|schema|linux|security|pr_|release|prompt|refactor|self_improve/i],
+          ['Content & Growth', /reel|video|youtube|viral|thread|seo|shopify|product|copy|story|pitch|landing|lead/i],
+          ['Study & Life', /study|workout|travel|weekly|time_block|task|link_vault|memory|web_research|summary|translate|sop|resume|price_quote/i],
+        ];
+        const grouped = {};
+        cats.forEach(([k]) => grouped[k] = []);
+        grouped['Other'] = [];
+        list.forEach(s => {
+          const hit = cats.find(([, re]) => re.test(s));
+          (hit ? grouped[hit[0]] : grouped['Other']).push(s);
+        });
+        const grpHtml = Object.entries(grouped)
+          .filter(([, arr]) => arr.length)
+          .map(([name, arr]) => `
+            <details class="sk-cat" open style="border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px;margin-bottom:8px;background:rgba(255,255,255,.02);">
+              <summary style="cursor:pointer;font-size:11.5px;font-weight:600;color:#fff;display:flex;justify-content:space-between;list-style:none;">
+                <span>${esc(name)}</span><span style="color:var(--text-dim);font-family:var(--font-mono);">${arr.length}</span>
+              </summary>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                ${arr.map(s => `<button type="button" class="sk-pill" data-sk="${esc(s)}" style="background:rgba(255,255,255,.06);color:#e4e4e7;border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 9px;font-size:10.5px;font-family:var(--font-mono);cursor:pointer;">${esc(s)}</button>`).join('')}
+              </div>
+            </details>`).join('');
+
         rightBody.innerHTML = `
           <div>
             <div class="section-head">Loaded skills <span>${list.length}</span></div>
-            <div style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-dim);line-height:1.7;">${r.ok ? list.map(esc).join(', ') : 'Unauthorized — check gateway token.'}</div>
+            ${r.ok
+              ? `<input class="field-input" id="skSearch" placeholder="Search skills..." style="margin-bottom:10px;" />
+                 <div id="skGroups">${grpHtml}</div>`
+              : `<div style="font-size:12px;color:var(--accent);">Unauthorized — check gateway token.</div>`}
           </div>
-          <div>
-            <div class="section-head">Add skill</div>
-            <label class="field-label">Name</label>
-            <input class="field-input" id="skName" placeholder="my_skill" style="margin-bottom:8px;" />
-            <label class="field-label">Markdown URL (optional)</label>
-            <input class="field-input" id="skUrl" placeholder="https://..." style="margin-bottom:8px;" />
-            <label class="field-label">Content</label>
-            <textarea class="field-textarea" id="skContent" placeholder="# skill instructions"></textarea>
-            <button class="btn-save" id="skSaveBtn" type="button" style="margin-top:8px;">Save skill</button>
-          </div>
+          <details style="border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px;margin-top:6px;">
+            <summary style="cursor:pointer;font-size:12px;font-weight:600;color:#fff;">+ Add new skill</summary>
+            <div style="margin-top:10px;">
+              <label class="field-label">Name</label>
+              <input class="field-input" id="skName" placeholder="my_skill" style="margin-bottom:8px;" />
+              <label class="field-label">Markdown URL (optional)</label>
+              <input class="field-input" id="skUrl" placeholder="https://..." style="margin-bottom:8px;" />
+              <label class="field-label">Content</label>
+              <textarea class="field-textarea" id="skContent" placeholder="# skill instructions"></textarea>
+              <button class="btn-save" id="skSaveBtn" type="button" style="margin-top:8px;">Save skill</button>
+            </div>
+          </details>
         `;
+        const skSearch = document.getElementById('skSearch');
+        if (skSearch) skSearch.addEventListener('input', () => {
+          const q = skSearch.value.trim().toLowerCase();
+          rightBody.querySelectorAll('.sk-cat').forEach(cat => {
+            let shown = 0;
+            cat.querySelectorAll('.sk-pill').forEach(b => {
+              const ok = !q || b.dataset.sk.toLowerCase().includes(q);
+              b.style.display = ok ? '' : 'none';
+              if (ok) shown++;
+            });
+            cat.style.display = shown ? '' : 'none';
+            if (q && shown) cat.open = true;
+          });
+        });
+        rightBody.querySelectorAll('.sk-pill').forEach(b => b.addEventListener('click', () => {
+          composerInput.value = 'Use skill ' + b.dataset.sk + ' for ';
+          composerInput.focus();
+          composerInput.dispatchEvent(new Event('input', {bubbles:true}));
+          toast('Ready: ' + b.dataset.sk);
+        }));
         document.getElementById('skSaveBtn').addEventListener('click', async () => {
           const res = await fetch('/skills', {
             method: 'POST', headers: hdr(),
@@ -585,7 +636,7 @@ CONTROL_UI_HTML = r"""<!doctype html>
       <div class="note-box"><strong>Security &amp; Setup Warning</strong>Never share <code>~/.kerykon/.env</code>, API keys, bot tokens, or Gmail App Passwords. Review prompts carefully before approving drafts.</div>
       <div>
         <div class="section-head">Config</div>
-        <textarea class="field-textarea" id="cfgBox" placeholder="Loading..."></textarea>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:6px;"><button class="btn-outline" id="cfgToggleBtn" type="button" style="padding:3px 10px;font-size:11px;">Reveal secrets</button></div><textarea class="field-textarea" id="cfgBox" placeholder="Loading..." readonly style="filter:blur(5px);transition:filter .15s;"></textarea>
         <button class="btn-save" id="cfgSaveBtn" type="button" style="margin-top:8px;">Save config</button>
       </div>
       <div>
@@ -601,6 +652,20 @@ CONTROL_UI_HTML = r"""<!doctype html>
       const hb = await fetch('/heartbeat', { headers: hdr() });
       document.getElementById('hbBox').value = hb.ok ? ((await hb.json()).content || '') : 'Unauthorized';
     } catch (_) {}
+    const cfgToggle = document.getElementById('cfgToggleBtn');
+    const cfgEl = document.getElementById('cfgBox');
+    if (cfgToggle && cfgEl) cfgToggle.addEventListener('click', () => {
+      const hidden = cfgEl.hasAttribute('readonly');
+      if (hidden) {
+        cfgEl.removeAttribute('readonly');
+        cfgEl.style.filter = 'none';
+        cfgToggle.textContent = 'Hide secrets';
+      } else {
+        cfgEl.setAttribute('readonly', '');
+        cfgEl.style.filter = 'blur(5px)';
+        cfgToggle.textContent = 'Reveal secrets';
+      }
+    });
     document.getElementById('cfgSaveBtn').addEventListener('click', async () => {
       const r = await fetch('/config', { method: 'POST', headers: hdr(), body: JSON.stringify({ content: document.getElementById('cfgBox').value }) });
       toast(r.ok ? 'Config saved' : 'Save failed');
@@ -742,86 +807,161 @@ CONTROL_UI_HTML = r"""<!doctype html>
 
 <script id="kerykonJarvisUI">
 (function(){
-  let liveVoice = false, recog = null;
-  function getInput(){ return document.querySelector('textarea, input[type="text"]'); }
-  function getSendBtn(){ return document.querySelector('button[type="submit"], #sendBtn, .send-btn'); }
+  let liveVoice = false, recog = null, speaking = false, lastSpoken = '', aborts = 0, retryTimer = null;
+  const getInput = () => document.getElementById('composerInput');
+  const getForm  = () => document.getElementById('composerForm');
+  const getBtn   = () => document.getElementById('liveVoiceBtn');
+
+  function setStatus(txt, active){
+    const b = getBtn();
+    if (!b) return;
+    b.textContent = txt;
+    b.style.borderColor = active ? '#e62243' : 'rgba(255,255,255,.18)';
+    b.style.color = active ? '#fff' : '#d4d4d8';
+  }
+
+  function setHint(msg){
+    const inp = getInput();
+    if (inp) inp.placeholder = msg;
+  }
+
+  function stopAll(hint){
+    liveVoice = false;
+    aborts = 0;
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    if (recog) { try { recog.abort(); } catch(_){} recog = null; }
+    if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch(_){}
+    setStatus('Voice', false);
+    setHint(hint || 'Message Kerykon...');
+  }
 
   function mountVoiceBtn(){
-    if (document.getElementById('liveVoiceBtn')) return;
+    if (getBtn()) return;
     const btn = document.createElement('button');
     btn.id = 'liveVoiceBtn';
     btn.type = 'button';
     btn.textContent = 'Voice';
-    btn.style.cssText = 'background:transparent;color:#d4d4d8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:6px;';
-    const mic = document.querySelector('#micBtn, [title*="mic" i], [aria-label*="voice" i]');
+    btn.style.cssText = 'background:transparent;color:#d4d4d8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:6px;white-space:nowrap;';
+    const mic = document.getElementById('micBtn');
     if (mic && mic.parentElement) mic.parentElement.insertBefore(btn, mic);
-    else {
-      btn.style.position = 'fixed';
-      btn.style.right = '14px';
-      btn.style.bottom = '76px';
-      btn.style.zIndex = '999';
-      document.body.appendChild(btn);
-    }
     btn.onclick = () => {
-      liveVoice = !liveVoice;
-      btn.style.borderColor = liveVoice ? '#e62243' : 'rgba(255,255,255,.18)';
-      btn.style.color = liveVoice ? '#fff' : '#d4d4d8';
-      btn.textContent = liveVoice ? 'Listening' : 'Voice';
-      if (liveVoice) startListen();
-      else if (recog) try { recog.stop(); } catch(_){}
+      if (liveVoice) return stopAll();
+      liveVoice = true;
+      aborts = 0;
+      setStatus('Listening', true);
+      startListen();
     };
   }
 
   function startListen(){
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR || !liveVoice) return;
+    if (!SR) return stopAll('Speech API unavailable');
+    if (!liveVoice || speaking) return;
+    if (recog) { try { recog.abort(); } catch(_){} recog = null; }
+
     recog = new SR();
     recog.lang = 'en-IN';
-    recog.interimResults = false;
+    recog.interimResults = true;
+    recog.continuous = false;
+    let finalTxt = '';
+    let gotErr = '';
+
     recog.onresult = (e) => {
-      const txt = e.results[0][0].transcript;
+      aborts = 0;
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const chunk = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalTxt += chunk;
+        else interim += chunk;
+      }
       const inp = getInput();
       if (inp) {
-        inp.value = txt;
+        inp.value = (finalTxt + interim).trim();
         inp.dispatchEvent(new Event('input', {bubbles:true}));
       }
-      const sb = getSendBtn();
-      if (sb) sb.click();
     };
-    recog.onend = () => { if (liveVoice) setTimeout(startListen, 700); };
-    try { recog.start(); } catch(_){}
+
+    recog.onerror = (e) => {
+      gotErr = (e && e.error) ? e.error : 'unknown';
+      if (gotErr === 'not-allowed' || gotErr === 'service-not-allowed' || gotErr === 'audio-capture') {
+        stopAll('Mic blocked: ' + gotErr);
+      } else if (gotErr === 'aborted') {
+        aborts += 1;
+        if (aborts >= 2) stopAll('Tap Voice to speak');
+      }
+    };
+
+    recog.onend = () => {
+      recog = null;
+      const inp = getInput();
+      const txt = (finalTxt || (inp ? inp.value : '')).trim();
+      finalTxt = '';
+      if (txt && liveVoice) {
+        if (inp) inp.value = txt;
+        const form = getForm();
+        if (form) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit', {cancelable:true, bubbles:true}));
+        setStatus('Thinking', true);
+        setHint('Message Kerykon...');
+        return;
+      }
+      if (!liveVoice || speaking) return;
+      if (gotErr === 'aborted' && aborts >= 2) return;
+      retryTimer = setTimeout(startListen, 1200);
+    };
+
+    try { recog.start(); setHint('Listening...'); }
+    catch(_) { stopAll('Tap Voice to speak'); }
   }
 
-  function addChips(){
-    document.querySelectorAll('.msg-body, .assistant .bubble, .bot-msg').forEach(el => {
+  function enhanceReplies(){
+    const bots = document.querySelectorAll('.msg-bot');
+    bots.forEach(el => {
       if (el.dataset.jChips) return;
       const t = (el.textContent || '').trim();
       const m = t.match(/\b(?:call|calling|sms|text|message)\s+([A-Za-z]+)/i);
-      if (!m) return;
-      el.dataset.jChips = '1';
-      const who = m[1];
-      const bar = document.createElement('div');
-      bar.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
-      [['Call ' + who, 'call ' + who], ['SMS ' + who, 'sms ' + who + ' ']].forEach(([lbl, val]) => {
-        const c = document.createElement('button');
-        c.type = 'button';
-        c.textContent = lbl;
-        c.style.cssText = 'background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;';
-        c.onclick = () => {
-          const inp = getInput();
-          if (!inp) return;
-          inp.value = val;
-          inp.focus();
-          inp.dispatchEvent(new Event('input', {bubbles:true}));
-        };
-        bar.appendChild(c);
-      });
-      el.appendChild(bar);
+      if (m) {
+        el.dataset.jChips = '1';
+        const who = m[1];
+        const bar = document.createElement('div');
+        bar.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
+        [['Call ' + who, 'call ' + who], ['SMS ' + who, 'sms ' + who + ' ']].forEach(([lbl, val]) => {
+          const c = document.createElement('button');
+          c.type = 'button';
+          c.textContent = lbl;
+          c.style.cssText = 'background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;';
+          c.onclick = () => {
+            const inp = getInput();
+            if (!inp) return;
+            inp.value = val;
+            inp.focus();
+            inp.dispatchEvent(new Event('input', {bubbles:true}));
+          };
+          bar.appendChild(c);
+        });
+        el.appendChild(bar);
+      }
     });
+
+    if (liveVoice && bots.length && window.speechSynthesis) {
+      const last = bots[bots.length - 1];
+      const txt = (last.textContent || '').replace(/Copy|Speak/g, '').trim();
+      if (txt && txt.length > 2 && txt !== lastSpoken && !txt.includes('...')) {
+        lastSpoken = txt;
+        speaking = true;
+        setStatus('Speaking', true);
+        const u = new SpeechSynthesisUtterance(txt.slice(0, 320));
+        u.lang = 'en-IN';
+        u.onend = u.onerror = () => {
+          speaking = false;
+          if (liveVoice) { setStatus('Listening', true); retryTimer = setTimeout(startListen, 900); }
+        };
+        try { speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(_) { speaking = false; }
+      }
+    }
   }
 
-  setTimeout(() => { mountVoiceBtn(); addChips(); }, 400);
-  new MutationObserver(addChips).observe(document.body, {childList:true, subtree:true});
+  setTimeout(() => { mountVoiceBtn(); enhanceReplies(); }, 400);
+  new MutationObserver(enhanceReplies).observe(document.body, {childList:true, subtree:true});
 })();
 </script>
 </html>"""
