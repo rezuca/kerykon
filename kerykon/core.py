@@ -200,6 +200,19 @@ async def run_cli():
                             print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_pl.ljust(_pw - 2)} \033[0m")
                     print()
                     continue
+                if q.lower().startswith(("mail ", "/mail ")):
+                    _parts = q.split(None, 2)
+                    if len(_parts) < 3:
+                        print("\033[48;2;34;30;58m\033[38;2;245;245;247m Usage: mail <to@email.com> <message> \033[0m")
+                    else:
+                        from kerykon.social import _send_gmail_sync
+                        try:
+                            async with Spinner("sending email"):
+                                _mres = await asyncio.to_thread(_send_gmail_sync, _parts[1].strip(), _parts[2].strip())
+                            print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m {_mres} \033[0m")
+                        except Exception as _me:
+                            print(f"\033[48;2;34;30;58m\033[38;2;245;245;247m Gmail send failed: {_me} \033[0m")
+                    continue
                 if q == "/clear": DB.execute("DELETE FROM history"); DB.commit(); print("History cleared (Vault kept).\n"); continue
                 if q.lower().startswith(("sms tr ", "/sms tr ")):
                     from kerykon.termux_tools import android_sms_read
