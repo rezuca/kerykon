@@ -221,3 +221,11 @@ Run `kerykon gateway` and open `http://127.0.0.1:18789/ui` for the Web Control U
 - **Live Gmail (IMAP/SMTP)** — Native read/send support in `SocialHub` using Python stdlib.
 - **Refreshed TUI** — Midnight Violet 3-tier chat cards (dark input → lighter reply → dark token meter), tighter spacing, and `v1.1.1` banner.
 - **113+ Skills** — Added 10 new skills covering phone automation, multilingual calling, morning briefs, KeryDB ops, voice notes, short video scripts, releases, and Hinglish/Banglish replies.
+
+## Web UI & Local Controls
+
+- **Embedded 3-pane workspace** (`http://127.0.0.1:18789/ui`): matte black, white, and red UI with frosted-glass composer, searchable & categorized **Skills** pills, and a masked **System → Config** secrets toggle.
+- **Responsive phone layout**: auto-collapses into full-width chat with slide-out drawers at `<= 1024px` (including landscape phones) and Android swipe-back panel handling.
+- **Zero-token local router** (`kerykon/jarvis.py`): compound phone commands (`check battery and read last 3 sms`), natural SMS queries, and instant Android app launching (`open yt`, `play lofi on yt`, `open camera`, URLs).
+- **Native Termux:API voice endpoints**: `POST /listen` (`termux-speech-to-text`) and `POST /speak` (`termux-tts-speak`), plus live KeryDB `kb` reporting in `GET /health` and low-battery alerts in `_heartbeat_loop()`.
+- **Optional Twilio VoIP bridge** (`kerykon/voip.py`): outbound TwiML `<Say>` calls when `TWILIO_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM` are configured in `~/.kerykon/.env`.

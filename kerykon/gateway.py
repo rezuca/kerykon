@@ -1000,6 +1000,11 @@ async def _heartbeat_loop(client: httpx.AsyncClient) -> None:
     mins = max(1, int(os.getenv("KERYKON_HEARTBEAT_MIN", "15")))
     while True:
         await asyncio.sleep(mins * 60)
+        try:
+            from .jarvis import run_proactive_check
+            run_proactive_check()
+        except Exception:
+            pass
         hb_file = HOME / "HEARTBEAT.md"
         if not hb_file.exists():
             continue
@@ -1105,7 +1110,13 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
             _http_reply(writer, 200, "self.addEventListener('fetch',e=>{});", "application/javascript")
             return
         if method == "GET" and path == "/health":
-            _http_reply(writer, 200, json.dumps({"status": "ok", "agent": "kerykon", "vault": vault_stats(DB, HOME), "agents": _list_agents(), "auth": bool(os.getenv("KERYKON_GATEWAY_TOKEN", "").strip())}))
+            _v = vault_stats(DB, HOME)
+            try:
+                _vp = Path(_v.get("path", ""))
+                _v["kb"] = round(_vp.stat().st_size / 1024, 1) if _vp.exists() else 0.0
+            except Exception:
+                _v["kb"] = 0.0
+            _http_reply(writer, 200, json.dumps({"status": "ok", "agent": "kerykon", "vault": _v, "agents": _list_agents(), "auth": bool(os.getenv("KERYKON_GATEWAY_TOKEN", "").strip())}))
             return
         if method == "GET" and path in ("/", "/ui"):
             _http_reply(writer, 200, CONTROL_UI_HTML, "text/html")
