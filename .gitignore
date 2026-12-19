@@ -10,3 +10,5 @@ venv/
 dist/
 build/
 *.bak
+*.kdb
+*.kdb.blobs
