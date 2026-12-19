@@ -739,6 +739,91 @@ CONTROL_UI_HTML = r"""<!doctype html>
 })();
 </script>
 </body>
+
+<script id="kerykonJarvisUI">
+(function(){
+  let liveVoice = false, recog = null;
+  function getInput(){ return document.querySelector('textarea, input[type="text"]'); }
+  function getSendBtn(){ return document.querySelector('button[type="submit"], #sendBtn, .send-btn'); }
+
+  function mountVoiceBtn(){
+    if (document.getElementById('liveVoiceBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'liveVoiceBtn';
+    btn.type = 'button';
+    btn.textContent = 'Voice';
+    btn.style.cssText = 'background:transparent;color:#d4d4d8;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:4px 10px;font-size:11px;cursor:pointer;margin-right:6px;';
+    const mic = document.querySelector('#micBtn, [title*="mic" i], [aria-label*="voice" i]');
+    if (mic && mic.parentElement) mic.parentElement.insertBefore(btn, mic);
+    else {
+      btn.style.position = 'fixed';
+      btn.style.right = '14px';
+      btn.style.bottom = '76px';
+      btn.style.zIndex = '999';
+      document.body.appendChild(btn);
+    }
+    btn.onclick = () => {
+      liveVoice = !liveVoice;
+      btn.style.borderColor = liveVoice ? '#e62243' : 'rgba(255,255,255,.18)';
+      btn.style.color = liveVoice ? '#fff' : '#d4d4d8';
+      btn.textContent = liveVoice ? 'Listening' : 'Voice';
+      if (liveVoice) startListen();
+      else if (recog) try { recog.stop(); } catch(_){}
+    };
+  }
+
+  function startListen(){
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || !liveVoice) return;
+    recog = new SR();
+    recog.lang = 'en-IN';
+    recog.interimResults = false;
+    recog.onresult = (e) => {
+      const txt = e.results[0][0].transcript;
+      const inp = getInput();
+      if (inp) {
+        inp.value = txt;
+        inp.dispatchEvent(new Event('input', {bubbles:true}));
+      }
+      const sb = getSendBtn();
+      if (sb) sb.click();
+    };
+    recog.onend = () => { if (liveVoice) setTimeout(startListen, 700); };
+    try { recog.start(); } catch(_){}
+  }
+
+  function addChips(){
+    document.querySelectorAll('.msg-body, .assistant .bubble, .bot-msg').forEach(el => {
+      if (el.dataset.jChips) return;
+      const t = (el.textContent || '').trim();
+      const m = t.match(/\b(?:call|calling|sms|text|message)\s+([A-Za-z]+)/i);
+      if (!m) return;
+      el.dataset.jChips = '1';
+      const who = m[1];
+      const bar = document.createElement('div');
+      bar.style.cssText = 'display:flex;gap:6px;margin-top:8px;';
+      [['Call ' + who, 'call ' + who], ['SMS ' + who, 'sms ' + who + ' ']].forEach(([lbl, val]) => {
+        const c = document.createElement('button');
+        c.type = 'button';
+        c.textContent = lbl;
+        c.style.cssText = 'background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px 10px;font-size:11px;cursor:pointer;';
+        c.onclick = () => {
+          const inp = getInput();
+          if (!inp) return;
+          inp.value = val;
+          inp.focus();
+          inp.dispatchEvent(new Event('input', {bubbles:true}));
+        };
+        bar.appendChild(c);
+      });
+      el.appendChild(bar);
+    });
+  }
+
+  setTimeout(() => { mountVoiceBtn(); addChips(); }, 400);
+  new MutationObserver(addChips).observe(document.body, {childList:true, subtree:true});
+})();
+</script>
 </html>"""
 
 
@@ -994,6 +1079,15 @@ async def _handle_http(reader: asyncio.StreamReader, writer: asyncio.StreamWrite
         elif method == "POST" and path == "/stream":
             data = json.loads(body or "{}")
             prompt = (data.get("prompt") or "").strip()
+            try:
+                from .jarvis import jarvis_route
+                _jres = jarvis_route(prompt)
+                if _jres is not None:
+                    _sse = f"data: {json.dumps({'delta': _jres, 'meta': 'jarvis'})}\n\n"
+                    _http_reply(writer, 200, _sse, "text/event-stream")
+                    return
+            except Exception:
+                pass
             _phone_reply = None
             try:
                 from .termux_tools import handle_phone_cmd
